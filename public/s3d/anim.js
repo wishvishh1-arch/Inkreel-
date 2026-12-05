@@ -129,6 +129,34 @@ export function walkCycle(o, obj, from, to, poseOf) {
   touched(o);
 }
 
+/**
+ * Add one full turn about the up axis between `from` and `to`, on top of any movement already there.
+ * pivot: [x, z] to circle around (in the object's parent space), or null to turn on the spot.
+ * A turn can't be a single pair of keys (360° looks the same as 0°), so it is split into `steps` parts.
+ */
+export function fullTurn(o, obj, from, to, pivot, steps) {
+  const T = S.T, fps = S.doc.fps, snap = t => r4(Math.round(t * fps) / fps);
+  from = snap(from); to = snap(to);
+  const base = hasKeys(o) ? null : capture(o, obj);
+  const at = t => base ? { p: base.p, r: base.r, s: base.s, j: base.j } : sample(o, t);
+  const times = new Set();
+  for (let i = 0; i <= steps; i++) times.add(snap(from + (to - from) * i / steps));
+  for (const k of o.keys || []) if (k.t > from && k.t < to) times.add(k.t); // keys already inside get the turn too
+  const states = [...times].sort((a, b) => a - b).map(t => [t, at(t)]); // read everything before changing anything
+  const up = new T.Vector3(0, 1, 0), q = new T.Quaternion(), v = new T.Vector3(), r = new T.Quaternion();
+  for (const [t, st] of states) {
+    const a = 2 * Math.PI * (t - from) / (to - from);
+    q.setFromAxisAngle(up, a);
+    r.fromArray(st.r).premultiply(q);
+    let p = st.p;
+    if (pivot) { v.set(st.p[0] - pivot[0], st.p[1], st.p[2] - pivot[1]).applyAxisAngle(up, a); p = [v.x + pivot[0], v.y, v.z + pivot[1]]; }
+    const k = { p: rnd(p), r: rnd(r.toArray()), s: rnd(st.s) };
+    if (st.j) k.j = Object.fromEntries(Object.entries(st.j).map(([jn, jq]) => [jn, rnd(jq)]));
+    putKey(o, t, k);
+  }
+  return [from, to];
+}
+
 /* ---------- baking for model export ---------- */
 export function bakeClip(rt, nodeName) {
   const T = S.T, fps = S.doc.fps, n = Math.max(2, Math.round(S.doc.dur * fps) + 1), times = [], tracksOut = [];

@@ -60,7 +60,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .tabs a[aria-current=page]{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px var(--shadow)}
 .sp{flex:1}
 .acts-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-#pname{font:inherit;font-size:16px;font-weight:500;background:transparent;border:1px solid transparent;border-radius:9px;padding:8px 10px;color:var(--ink);width:190px}
+#pname{font:inherit;font-size:16px;font-weight:500;background:transparent;border:1px solid transparent;border-radius:9px;padding:8px 10px;color:var(--ink);width:190px;text-overflow:ellipsis}
 #pname:hover,#pname:focus{border-color:var(--line);background:var(--panel2)}
 .saved{display:inline-flex;align-items:center;gap:4px;font-size:13px;color:var(--mute);white-space:nowrap;margin-right:2px}
 .saved svg.i{width:15px;height:15px}
@@ -272,6 +272,16 @@ kbd{font:inherit;background:var(--panel2);border:1px solid var(--line);border-ra
  .tl{padding:4px 8px 8px}
  #toast{bottom:210px}
 }
+/* New and Open say what they are wherever the header has room; the script drops the words (Open first) when it hasn't */
+@media (max-width:1000px){
+ #newBtn .lbl,#openBtn .lbl{display:inline}
+ .acts-top.t1 #openBtn .lbl,.acts-top.t2 #newBtn .lbl{display:none}
+}
+@media (max-width:640px){
+ .acts-top{flex:1 1 100%;flex-wrap:nowrap;min-width:0}
+ .acts-top>*{flex-shrink:0}
+ #pname{flex:0 1 130px;min-width:72px}
+}
 @media (prefers-reduced-motion:reduce){.side,.sidedim,#toast,.bar i{transition:none}}
 </style>
 <link rel="stylesheet" href="studio3d.css">
@@ -361,6 +371,9 @@ kbd{font:inherit;background:var(--panel2);border:1px solid var(--line);border-ra
   <a role="menuitem" href="#animate" data-v="animate"><svg class="i"><use href="#i-film"/></svg><span><b>Animate</b><small>Draw and animate frame by frame</small></span></a>
   <a role="menuitem" href="#studio3d" data-v="studio3d"><svg class="i"><use href="#i-cube"/></svg><span><b>3D studio</b><small>Build, pose and animate 3D scenes</small></span></a>
   <a role="menuitem" href="#play" data-v="play"><svg class="i"><use href="#i-guess"/></svg><span><b>Play</b><small>Draw &amp; guess with friends or anyone</small></span></a>
+  <hr class="amfile">
+  <button role="menuitem" id="amNew" class="amfile"><svg class="i"><use href="#i-new"/></svg><span><b id="amNewT">New animation</b><small id="amNewS">Start again with a blank page</small></span></button>
+  <button role="menuitem" id="amOpen" class="amfile"><svg class="i"><use href="#i-open"/></svg><span><b>Open a project file</b><small>Carry on with work you exported</small></span></button>
   <hr>
   <button role="menuitem" id="amShare"><svg class="i"><use href="#i-share"/></svg><span><b>Share Inkreel</b><small>Send the link to a friend</small></span></button>
   <button role="menuitem" id="amKeys"><svg class="i"><use href="#i-help"/></svg><span><b>Keyboard shortcuts</b><small>Work faster in the studios</small></span></button>
@@ -1042,8 +1055,9 @@ const KEYS=[['B','Pen'],['E','Eraser'],['G','Fill bucket'],['L / R / O','Line, r
 function help(){modal(`<h2>Keyboard shortcuts</h2><p class="m">Draw with a mouse, finger or pen. Pen pressure changes the line width.</p><dl class="keys">${KEYS.map(([k,v])=>`<dt><kbd>${k}</kbd></dt><dd>${v}</dd>`).join('')}</dl><div class="acts"><button class="btn" data-close>Done</button></div>`)}
 /* ---------- app menu (tap the logo) ---------- */
 const SITE_URL='https://inkreel.onrender.com/';
-const brandBtn=$('#brandBtn'),AM=$('#appMenu'),amItems=()=>[...AM.querySelectorAll('[role=menuitem]')];
-function openMenu(focusFirst){AM.querySelectorAll('a[data-v]').forEach(a=>{if(a.dataset.v===view)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+const brandBtn=$('#brandBtn'),AM=$('#appMenu'),amItems=()=>[...AM.querySelectorAll('[role=menuitem]')].filter(x=>!x.hidden);
+function openMenu(focusFirst){const d3=view==='studio3d';AM.querySelectorAll('.amfile').forEach(x=>x.hidden=view==='play');$('#amNewT').textContent=d3?'New 3D scene':'New animation';$('#amNewS').textContent=d3?'Start again with an empty stage':'Start again with a blank page';
+ AM.querySelectorAll('a[data-v]').forEach(a=>{if(a.dataset.v===view)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
  AM.hidden=false;brandBtn.setAttribute('aria-expanded','true');if(focusFirst)amItems()[0].focus()}
 function closeMenu(refocus){if(AM.hidden)return;AM.hidden=true;brandBtn.setAttribute('aria-expanded','false');if(refocus)brandBtn.focus()}
 brandBtn.addEventListener('click',e=>{if(AM.hidden)openMenu(e.detail===0);else closeMenu()});
@@ -1059,6 +1073,8 @@ AM.addEventListener('keydown',e=>{const it=amItems(),i=it.indexOf(document.activ
  e.stopPropagation()});
 AM.addEventListener('click',e=>{const t=e.target.closest('[role=menuitem]');if(!t)return;closeMenu();
  if(t.id==='amShare')shareApp();
+ else if(t.id==='amNew')$(view==='studio3d'?'#new3':'#newBtn').click();
+ else if(t.id==='amOpen')$(view==='studio3d'?'#open3':'#openBtn').click();
  else if(t.id==='amKeys'){if(view==='studio3d'&&window.s3dHelp)window.s3dHelp();else{if(view!=='animate')location.hash='animate';help()}}});
 async function shareApp(){
  const url=inClaude?SITE_URL:location.origin+'/';
@@ -1103,6 +1119,7 @@ document.addEventListener('keydown',e=>{
 const VIEWS=['animate','studio3d','play'];
 // the 3D studio loads the first time its tab opens; it gets the same dialogs, saving and video tools as Animate
 $$('.sidedim').forEach(d=>d.addEventListener('click',()=>d.previousElementSibling.classList.remove('open')));
+$$('.acts-top').forEach(a=>{const nm=a.querySelector('input:not([type=file])'),over=()=>a.scrollWidth>a.clientWidth+1||(nm&&nm.getBoundingClientRect().width<100),fit=()=>{a.classList.remove('t1','t2');if(over())a.classList.add('t1');if(over())a.classList.add('t2')};const ro=new ResizeObserver(fit);ro.observe(a);a.querySelectorAll('.saved,.pagechip').forEach(x=>ro.observe(x))});
 $$('.ctrl').forEach(c=>{const f=()=>c.classList.toggle('more',c.scrollLeft+c.clientWidth<c.scrollWidth-2);c.addEventListener('scroll',f,{passive:true});new ResizeObserver(f).observe(c);f()});
 const KIT={modal,closeModal,toast,icon,esc,saveFile,pickCodec,muxLib,FORMATS,QUALS,dimsFor,fmtOf,evenR,qName,idbGet,idbSet,dlP,inClaude,modalOpen:()=>!M.hidden,menuOpen:()=>!AM.hidden};
 let s3d=null;

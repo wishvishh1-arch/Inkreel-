@@ -156,7 +156,7 @@
 .adds svg.i{width:28px;height:28px}
 
 /* the header for the 3D tab */
-#p3name{font:inherit;font-size:16px;font-weight:500;background:transparent;border:1px solid transparent;border-radius:9px;padding:8px 10px;color:var(--ink);width:190px}
+#p3name{font:inherit;font-size:16px;font-weight:500;background:transparent;border:1px solid transparent;border-radius:9px;padding:8px 10px;color:var(--ink);width:190px;text-overflow:ellipsis}
 #p3name:hover,#p3name:focus{border-color:var(--line);background:var(--panel2)}
 @media (min-width:1001px){#p3name{flex:0 1 190px;min-width:96px}}
 @media (max-width:1240px){#help3{display:none}#new3 .lbl,#open3 .lbl{display:none}}
@@ -190,3 +190,9 @@
 }
 @media (pointer:coarse){.ax input,.tin,.pname3 input{font-size:16px}.ax{height:38px}}
 @media (prefers-reduced-motion:reduce){.spin{animation-duration:3s}}
+/* New and Open keep their words where the header has room (see .acts-top.t1/.t2 in index.html) */
+@media (max-width:1000px){
+ #new3 .lbl,#open3 .lbl{display:inline}
+ .acts-top.t1 #open3 .lbl,.acts-top.t2 #new3 .lbl{display:none}
+}
+@media (max-width:640px){#p3name{flex:0 1 130px;min-width:72px}}

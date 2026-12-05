@@ -3,7 +3,7 @@ import { S, on, emit, byId, primary, kids, r4, clamp, fmtT } from './state.js';
 import { E, invalidate, setCamView } from './engine.js';
 import { applyWorld, SKIES } from './world.js';
 import { PALETTE, FINISHES, finishDefault, TYPE_NAMES, TYPE_ICONS, isMeshType, isLight, POSES, poseData, jointName, JOINTS } from './objects.js';
-import { hasKeys, walkCycle, capture, touched, evalAt } from './anim.js';
+import { hasKeys, walkCycle, fullTurn, capture, touched, evalAt } from './anim.js';
 import * as ops from './ops.js';
 
 const $ = s => document.querySelector(s);
@@ -144,7 +144,11 @@ function cameraSection(o) {
 
 function moveSection(o) {
   const n = (o.keys || []).length;
-  return `<section class="pp" id="mv3"><h3>Movement</h3>${n ? `<p class="note"><i class="kdot"></i> ${n} key${n > 1 ? 's' : ''} on the timeline. Changes you make at another time add a new key.</p><button class="btn sm" data-a="clearKeys">${ic('trash')}Remove movement</button>` : `<p class="note">Not animated yet. Move the playhead, then press <b>Key</b> in the timeline to save where this is.</p>`}</section>`;
+  const turn = o.type === 'camera'
+    ? `<button class="btn full" data-a="circle">${ic('rotate')}Circle all the way round</button><p class="note">Flies the camera in a full circle around what’s in the middle of its picture, from the playhead to the end.</p>`
+    : o.type === 'lamp' ? ''
+    : `<button class="btn full" data-a="spin">${ic('rotate')}Spin all the way round</button><p class="note">Adds one full turn from the playhead, 2 seconds long.</p>`;
+  return `<section class="pp" id="mv3"><h3>Movement</h3>${turn}${n ? `<p class="note"><i class="kdot"></i> ${n} key${n > 1 ? 's' : ''} on the timeline. Changes you make at another time add a new key.</p><button class="btn sm" data-a="clearKeys">${ic('trash')}Remove movement</button>` : `<p class="note">Not animated yet. Move the playhead, then press <b>Key</b> in the timeline to save where this is.</p>`}</section>`;
 }
 
 function worldSections() {
@@ -294,6 +298,8 @@ function onClick(e) {
     case 'lock': S.lock = !S.lock; renderProps(); break;
     case 'straighten': { const obj = E.rt.get(o.id); if (obj && S.joint) { obj.userData.joints[S.joint].quaternion.identity(); ops.settle(o); invalidate(); } break; }
     case 'walk': walk(o); break;
+    case 'spin': turnRound(o, false); break;
+    case 'circle': turnRound(o, true); break;
     case 'shape': emit('askShape'); break;
     case 'look': emit('setCamView', !S.camView); break;
     case 'camHere': ops.cameraToView(); renderProps(); break;
@@ -318,6 +324,41 @@ function walk(o) {
   evalAt(S.time, E.rt); invalidate();
   ops.commit(); renderProps(); renderList(); emit('keysChanged');
   S.kit.toast(`${o.name} walks from ${fmtT(from)} to ${fmtT(to)}. Press play to watch.`);
+}
+
+/* a full 360° turn: objects spin on the spot, the camera circles around what it is looking at */
+function turnRound(o, circle) {
+  const obj = E.rt.get(o.id); if (!obj) return;
+  const from = Math.round(S.time * S.doc.fps) / S.doc.fps, left = S.doc.dur - from;
+  const need = circle ? 2 : 1;
+  if (left < need - 1e-6) { S.kit.toast(`${circle ? 'Circling' : 'Spinning'} needs at least ${need} second${need > 1 ? 's' : ''} of timeline after the playhead. Move it earlier, or make the scene longer.`); return; }
+  const to = circle ? S.doc.dur : from + Math.min(2, Math.floor(left * 2) / 2);
+  const [a, b] = fullTurn(o, obj, from, to, circle ? lookPivot(obj) : null, circle ? 12 : 4);
+  evalAt(S.time, E.rt); invalidate();
+  ops.commit(); renderProps(); renderList(); emit('keysChanged');
+  S.kit.toast(circle ? `The camera circles all the way round from ${fmtT(a)} to ${fmtT(b)}. Press play to watch.` : `${o.name} spins all the way round from ${fmtT(a)} to ${fmtT(b)}. Press play to watch.`);
+}
+
+/** Where the camera should circle: the middle of the thing in the centre of its picture, else where it looks at the ground. */
+function lookPivot(cam) {
+  const T = S.T, pos = cam.getWorldPosition(new T.Vector3()), dir = cam.getWorldDirection(new T.Vector3());
+  const tops = new Map();
+  for (const x of S.doc.objects) {
+    if (x.parent || !x.vis || x.type === 'camera' || isLight(x.type)) continue;
+    const ob = E.rt.get(x.id); if (ob && ob.visible) tops.set(ob, x);
+  }
+  let world = null;
+  E.ray.set(pos, dir); E.ray.near = 0; E.ray.far = 500;
+  const hit = E.ray.intersectObjects([...tops.keys()], true).find(h => h.object.visible && (h.object.layers.mask & 1));
+  E.ray.far = Infinity;
+  if (hit) {
+    let ob = hit.object; while (ob && !tops.has(ob)) ob = ob.parent;
+    if (ob) world = new T.Box3().setFromObject(ob).getCenter(new T.Vector3());
+  }
+  if (!world && dir.y < -.05 && -pos.y / dir.y < 60) world = pos.clone().addScaledVector(dir, -pos.y / dir.y);
+  if (!world) world = pos.clone().addScaledVector(dir, 5);
+  const local = cam.parent ? cam.parent.worldToLocal(world) : world;
+  return [local.x, local.z];
 }
 
 export function initPanel(kit) {

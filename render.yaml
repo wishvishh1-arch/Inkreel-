@@ -1,0 +1,13 @@
+# One-click deploy on Render (https://render.com): New + > Blueprint > pick this repository.
+services:
+  - type: web
+    name: inkreel
+    runtime: node
+    plan: free
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"

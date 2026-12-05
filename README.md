@@ -2,7 +2,7 @@
 
 Draw, animate and play, all in the browser.
 
-- **Animate**: a frame-by-frame 2D studio with layers, onion skin, fill, undo, playback, and export to GIF, PNG and sprite sheets. Work saves on the device.
+- **Animate**: a frame-by-frame 2D studio with layers, onion skin, fill, undo and playback. Pages come in six shapes (16:9, 9:16, 1:1, 4:5, 4:3, 21:9) at 720p, 1080p, 2K or 4K. Export MP4 video and pictures from 480p to 4K, GIFs up to 1080p, sprite sheets and project files. Work saves on the device.
 - **Play**: draw & guess. One player draws a secret word and everyone else races to guess it in the chat. Play with anyone through quick match, or make a private room and send friends the link.
 - **3D**: coming next.
 
@@ -33,6 +33,7 @@ On the free plan the server goes to sleep after 15 minutes with nobody on it. Th
 | --- | --- |
 | `public/index.html` | The whole app page: the animation studio and the Play screens |
 | `public/play.js`, `public/play.css` | The draw & guess client |
+| `public/vendor/` | MP4 and GIF encoders ([mp4-muxer](https://github.com/Vanilagy/mp4-muxer) and [gifenc](https://github.com/mattdesl/gifenc), both MIT), served from the site so export works without other servers |
 | `server/index.js` | Web server and WebSocket rooms (`/ws`), plus `/api/stats` and `/healthz` |
 | `server/game.js` | Game rules: turns, hints, scoring, kicking, settings |
 | `server/words.js` | The built-in word list |

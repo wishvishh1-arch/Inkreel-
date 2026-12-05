@@ -15,7 +15,7 @@
 <link rel="stylesheet" href="play.css">
 <style>
 /* VOICE: a working animator's desk: playful, precise, a creative tool that feels shipped
-   IDEA: the light table: paper on a peg bar, blue-pencil roughs, red-pencil keys, a strip of frames like a flipbook
+   IDEA: the light table: clean paper, blue-pencil roughs, red-pencil keys, a strip of frames like a flipbook
    PICTURE: the paper itself, mid-animation, onion skins glowing red (earlier) and blue (later)
    COLOUR and TYPE: graphite desk, paper white, blue pencil #3d6fe0 support, red pencil #e8443a accent; Rubik throughout
    LAYOUT: tool rail left, paper centre, colour/brush/layers right, timeline strip across the foot; drawer and bottom rail on small screens */
@@ -35,8 +35,25 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 
 /* header */
 .top{display:flex;align-items:center;gap:10px 14px;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap;position:relative;z-index:5}
-.brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:20px;letter-spacing:-.01em;color:var(--ink);text-decoration:none}
-.brand svg{width:30px;height:30px}
+.brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:20px;letter-spacing:-.01em;color:var(--ink);text-decoration:none;border:0;background:transparent;padding:4px 8px 4px 4px;margin-left:-4px;border-radius:12px;cursor:pointer}
+.brand:hover,.brand[aria-expanded=true]{background:var(--panel2)}
+.brand>svg:first-child{width:30px;height:30px}
+.brand .chev{width:16px;height:16px;color:var(--mute);transition:transform .15s}
+.brand[aria-expanded=true] .chev{transform:rotate(180deg)}
+/* app menu (opens from the logo) */
+.brandwrap{position:relative}
+.appmenu{position:absolute;top:calc(100% + 6px);left:0;width:min(330px,calc(100vw - 16px));background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 50px var(--shadow);padding:6px;z-index:40;display:grid;gap:2px}
+.appmenu .amhead{padding:10px 12px 8px;font-size:13px;color:var(--mute)}
+.appmenu [role=menuitem]{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:11px;border:0;background:transparent;text-align:left;color:inherit;text-decoration:none;cursor:pointer;width:100%}
+.appmenu [role=menuitem]:hover,.appmenu [role=menuitem]:focus-visible{background:var(--panel2);outline:none}
+.appmenu [role=menuitem] svg.i{width:22px;height:22px;color:var(--mute)}
+.appmenu [role=menuitem] span{display:grid;flex:1;min-width:0}
+.appmenu [role=menuitem] small{color:var(--mute);font-size:13px}
+.appmenu [aria-current=page]{background:var(--blueSoft)}
+.appmenu [aria-current=page] svg.i{color:var(--blue)}
+.appmenu [aria-current=page]::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--blue);flex:none}
+.appmenu hr{border:0;border-top:1px solid var(--line);margin:4px 8px}
+.appmenu .amfoot{margin:2px 12px 8px;font-size:12px;color:var(--mute)}
 .tabs{display:flex;gap:2px;background:var(--panel2);padding:3px;border-radius:11px}
 .tabs a{padding:8px 14px;border-radius:8px;color:var(--mute);text-decoration:none;font-weight:500;font-size:14px}
 .tabs a:hover{color:var(--ink)}
@@ -71,8 +88,6 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .stage{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(calc(100cqw - 40px),calc((100cqh - 64px)*16/9));aspect-ratio:16/9;background:var(--paper);border-radius:3px;box-shadow:0 1px 0 rgba(0,0,0,.06),0 14px 34px var(--shadow)}
 .stage canvas{display:block;width:100%;height:100%;touch-action:none;border-radius:3px}
 #cv{cursor:crosshair}#cv[data-tool=pen],#cv[data-tool=eraser]{cursor:none}#cv[data-tool=move]{cursor:move}
-.peg{position:absolute;left:50%;top:-12px;transform:translateX(-50%);width:min(36%,230px);height:12px;border-radius:6px 6px 2px 2px;background:linear-gradient(#5a5760,#3a383f);display:flex;justify-content:space-between;align-items:flex-end;padding:0 10%}
-.peg i{width:26px;height:7px;border-radius:3px 3px 0 0;background:#d9d5dc}.peg i:nth-child(2){width:11px;height:11px;border-radius:50% 50% 0 0}
 #ring{position:absolute;left:0;top:0;border-radius:50%;border:1px solid rgba(20,20,20,.75);box-shadow:0 0 0 1px rgba(255,255,255,.8);pointer-events:none;display:none}
 .hint{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-size:13px;color:var(--mute);padding:0 12px}
 
@@ -152,6 +167,7 @@ input[type=range]{flex:1;accent-color:var(--blue);height:28px;margin:0}
 .prog{display:grid;gap:6px}.prog small{color:var(--mute);font-size:13px}
 .bar{height:8px;background:var(--panel2);border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--blue);width:0;transition:width .15s}
 .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+.shareurl{font:inherit;font-size:15px;width:100%;height:44px;margin-top:14px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);color:var(--ink)}
 .keys{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;margin:16px 0 0;font-size:14px}
 .keys dt{font-weight:500;white-space:nowrap}.keys dd{margin:0;color:var(--mute)}
 kbd{font:inherit;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:1px 6px}
@@ -177,6 +193,7 @@ kbd{font:inherit;background:var(--panel2);border:1px solid var(--line);border-ra
  .panelbtn{order:-1}
  .lbl{display:none}
  .btn{padding:0 10px}
+ #helpBtn{display:none}
  #pname{width:130px}
  .tabs a{padding:8px 11px}
  .stage{width:min(calc(100cqw - 20px),calc((100cqh - 56px)*16/9))}
@@ -212,6 +229,10 @@ kbd{font:inherit;background:var(--panel2);border:1px solid var(--line);border-ra
 <symbol id="i-left" viewBox="0 0 24 24"><path d="M10 7l-5 5 5 5M5 12h14"/></symbol>
 <symbol id="i-right" viewBox="0 0 24 24"><path d="M14 7l5 5-5 5M19 12H5"/></symbol>
 <symbol id="i-up" viewBox="0 0 24 24"><path d="M7 10l5-5 5 5M12 5v14"/></symbol>
+<symbol id="i-chev" viewBox="0 0 24 24"><path d="M6 9.5l6 6 6-6"/></symbol>
+<symbol id="i-cube" viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/></symbol>
+<symbol id="i-guess" viewBox="0 0 24 24"><path d="M5 4.5h14a2 2 0 0 1 2 2v8.5a2 2 0 0 1-2 2h-7l-4.5 3.5V17H5a2 2 0 0 1-2-2V6.5a2 2 0 0 1 2-2z"/><path d="M10.1 8.9a2 2 0 1 1 2.7 1.9c-.5.2-.8.6-.8 1.1v.4"/><path d="M12 14.4v.1"/></symbol>
+<symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5.5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="M8.2 10.8l7.6-4.1M8.2 13.2l7.6 4.1"/></symbol>
 <symbol id="i-down" viewBox="0 0 24 24"><path d="M7 14l5 5 5-5M12 19V5"/></symbol>
 <symbol id="i-onion" viewBox="0 0 24 24"><rect x="3" y="3" width="12" height="12" rx="2" stroke-dasharray="2 2.5"/><rect x="9" y="9" width="12" height="12" rx="2"/></symbol>
 <symbol id="i-loop" viewBox="0 0 24 24"><path d="M17 2l3 3-3 3"/><path d="M20 5H8a4 4 0 0 0-4 4v1"/><path d="M7 22l-3-3 3-3"/><path d="M4 19h12a4 4 0 0 0 4-4v-1"/></symbol>
@@ -238,7 +259,19 @@ kbd{font:inherit;background:var(--panel2);border:1px solid var(--line);border-ra
 </defs></svg>
 
 <header class="top">
- <a class="brand" href="#animate"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14.5" fill="#e8443a"/><g fill="#fffdf8"><circle cx="16" cy="8.5" r="3.1"/><circle cx="23.1" cy="13.7" r="3.1"/><circle cx="20.4" cy="22.1" r="3.1"/><circle cx="11.6" cy="22.1" r="3.1"/><circle cx="8.9" cy="13.7" r="3.1"/><circle cx="16" cy="16" r="1.5"/></g></svg>Inkreel</a>
+ <div class="brandwrap">
+ <button class="brand" id="brandBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="appMenu" title="Menu"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14.5" fill="#e8443a"/><g fill="#fffdf8"><circle cx="16" cy="8.5" r="3.1"/><circle cx="23.1" cy="13.7" r="3.1"/><circle cx="20.4" cy="22.1" r="3.1"/><circle cx="11.6" cy="22.1" r="3.1"/><circle cx="8.9" cy="13.7" r="3.1"/><circle cx="16" cy="16" r="1.5"/></g></svg>Inkreel<svg class="i chev"><use href="#i-chev"/></svg></button>
+ <div class="appmenu" id="appMenu" role="menu" aria-label="Inkreel menu" hidden>
+  <div class="amhead">Draw, animate and play</div>
+  <a role="menuitem" href="#animate" data-v="animate"><svg class="i"><use href="#i-film"/></svg><span><b>Animate</b><small>Draw and animate frame by frame</small></span></a>
+  <a role="menuitem" href="#studio3d" data-v="studio3d"><svg class="i"><use href="#i-cube"/></svg><span><b>3D studio</b><small>Characters and scenes, coming soon</small></span></a>
+  <a role="menuitem" href="#play" data-v="play"><svg class="i"><use href="#i-guess"/></svg><span><b>Play</b><small>Draw &amp; guess with friends or anyone</small></span></a>
+  <hr>
+  <button role="menuitem" id="amShare"><svg class="i"><use href="#i-share"/></svg><span><b>Share Inkreel</b><small>Send the link to a friend</small></span></button>
+  <button role="menuitem" id="amKeys"><svg class="i"><use href="#i-help"/></svg><span><b>Keyboard shortcuts</b><small>Draw faster in the studio</small></span></button>
+  <p class="amfoot">Your animations are saved on this device.</p>
+ </div>
+ </div>
  <nav class="tabs" aria-label="Sections"><a href="#animate" data-v="animate">Animate</a><a href="#studio3d" data-v="studio3d">3D</a><a href="#play" data-v="play">Play</a></nav>
  <span class="sp"></span>
  <div class="acts-top" id="topActs">
@@ -257,7 +290,7 @@ kbd{font:inherit;background:var(--panel2);border:1px solid var(--line);border-ra
 <main class="view studio" id="v-animate">
  <nav class="tools" id="tools" aria-label="Drawing tools"></nav>
  <section class="stagewrap" aria-label="Canvas">
-  <div class="stage" id="stage"><div class="peg" aria-hidden="true"><i></i><i></i><i></i></div><canvas id="cv" aria-label="Drawing canvas"></canvas><div id="ring"></div></div>
+  <div class="stage" id="stage"><canvas id="cv" aria-label="Drawing canvas"></canvas><div id="ring"></div></div>
   <p class="hint" id="hint" hidden>Sample animation: a bouncing ball. Press play, or New to start your own.</p>
  </section>
  <aside class="side" id="side" aria-label="Colour, brush and layers">
@@ -694,6 +727,32 @@ function exportMenu(){stopIf();const n=P.frames.length;
 function askNew(){stopIf();modal(`<h2>Start a new animation?</h2><p class="m">This replaces “${esc(P.name)}” on this device. Export it as a project file first if you want to keep it.</p><div class="acts"><button class="btn" data-close>Cancel</button><button class="btn pri" id="mOk">Start new</button></div>`,m=>{m.querySelector('#mOk').onclick=()=>{closeModal();load(blankProject());changed()}})}
 const KEYS=[['B','Pen'],['E','Eraser'],['G','Fill bucket'],['L / R / O','Line, rectangle, ellipse'],['V','Move layer'],['I','Colour picker'],['[  ]','Smaller / bigger brush'],['Shift + drag','Straight line, square or circle'],['Space','Play / pause'],[',  .  or  ← →','Previous / next frame'],['N','New blank frame'],['D','Duplicate frame'],['K','Onion skin on / off'],['Ctrl Z','Undo'],['Ctrl Shift Z','Redo']];
 function help(){modal(`<h2>Keyboard shortcuts</h2><p class="m">Draw with a mouse, finger or pen. Pen pressure changes the line width.</p><dl class="keys">${KEYS.map(([k,v])=>`<dt><kbd>${k}</kbd></dt><dd>${v}</dd>`).join('')}</dl><div class="acts"><button class="btn" data-close>Done</button></div>`)}
+/* ---------- app menu (tap the logo) ---------- */
+const SITE_URL='https://inkreel.onrender.com/';
+const brandBtn=$('#brandBtn'),AM=$('#appMenu'),amItems=()=>[...AM.querySelectorAll('[role=menuitem]')];
+function openMenu(focusFirst){AM.querySelectorAll('a[data-v]').forEach(a=>{if(a.dataset.v===view)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+ AM.hidden=false;brandBtn.setAttribute('aria-expanded','true');if(focusFirst)amItems()[0].focus()}
+function closeMenu(refocus){if(AM.hidden)return;AM.hidden=true;brandBtn.setAttribute('aria-expanded','false');if(refocus)brandBtn.focus()}
+brandBtn.addEventListener('click',e=>{if(AM.hidden)openMenu(e.detail===0);else closeMenu()});
+brandBtn.addEventListener('keydown',e=>{if(e.key==='ArrowDown'){e.preventDefault();openMenu(true)}});
+document.addEventListener('pointerdown',e=>{if(!AM.hidden&&!AM.contains(e.target)&&!brandBtn.contains(e.target))closeMenu()});
+AM.addEventListener('keydown',e=>{const it=amItems(),i=it.indexOf(document.activeElement);
+ if(e.key==='Escape'){e.preventDefault();closeMenu(true)}
+ else if(e.key==='ArrowDown'){e.preventDefault();it[(i+1)%it.length].focus()}
+ else if(e.key==='ArrowUp'){e.preventDefault();it[(i-1+it.length)%it.length].focus()}
+ else if(e.key==='Home'){e.preventDefault();it[0].focus()}
+ else if(e.key==='End'){e.preventDefault();it[it.length-1].focus()}
+ else if(e.key==='Tab')closeMenu();
+ e.stopPropagation()});
+AM.addEventListener('click',e=>{const t=e.target.closest('[role=menuitem]');if(!t)return;closeMenu();
+ if(t.id==='amShare')shareApp();
+ else if(t.id==='amKeys'){if(view!=='animate')location.hash='animate';help()}});
+async function shareApp(){
+ const url=inClaude?SITE_URL:location.origin+'/';
+ if(navigator.share){try{await navigator.share({title:'Inkreel',text:'Draw, animate and play draw & guess with me on Inkreel',url});return}catch(err){if(err&&err.name==='AbortError')return}}
+ try{await navigator.clipboard.writeText(url);toast('Link copied. Paste it to a friend.');return}catch(_){}
+ modal(`<h2>Share Inkreel</h2><p class="m">Copy this link and send it to a friend.</p><input class="shareurl" readonly value="${esc(url)}" aria-label="Inkreel link"><div class="acts"><button class="btn" data-close>Done</button></div>`,m=>{const i=m.querySelector('input');i.onfocus=()=>i.select();setTimeout(()=>{i.focus();i.select()},0)})}
+
 $('#file').addEventListener('change',async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
  try{const p=await fromData(JSON.parse(await f.text()));p.isSample=false;load(p);changed();toast('Opened '+p.name)}catch(err){toast(String(err&&err.message||'Couldn’t open that file').slice(0,120))}});
 
@@ -712,6 +771,7 @@ $('#play').onclick=()=>S.playing?stopPlay():play();$('#loop').onclick=toggleLoop
 $('#fAdd').onclick=addFrame;$('#fDup').onclick=dupFrame;$('#fDel').onclick=delFrame;$('#fLeft').onclick=()=>moveFrame(-1);$('#fRight').onclick=()=>moveFrame(1);
 $('#lAdd').onclick=addLayer;$('#lDel').onclick=delLayer;$('#lUp').onclick=()=>moveLayer(1);$('#lDown').onclick=()=>moveLayer(-1);
 document.addEventListener('keydown',e=>{
+ if(!AM.hidden&&e.key==='Escape'){closeMenu(true);return}
  if(!M.hidden){if(e.key==='Escape')closeModal();return}
  if(view!=='animate'||!P)return;
  if(e.target.closest&&e.target.closest('input,select,textarea'))return;

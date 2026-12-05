@@ -1,11 +1,11 @@
 // New, open, autosave, project files, importing models and exporting pictures, video and 3D models.
 import { S, on, emit, uid, r4, clamp, fmtT } from './state.js';
-import { E, invalidate, beginShot, shot, endShot, setCamView } from './engine.js';
+import { E, invalidate, beginShot, shot, endShot, setCamView, setEditView } from './engine.js';
 import { applyWorld, defaultWorld, SKIES } from './world.js';
 import { newObject, quatFromDeg, poseData, parseAsset, fitModel, forgetAsset, FINISHES, JOINTS, SHAPES, isLight } from './objects.js';
 import { putKey, bakeClip, evalAt, hasKeys } from './anim.js';
 import { PROPS } from './props.js';
-import { SCENES, sceneDoc } from './scenes.js';
+import { SCENES, sceneDoc, editViewFor } from './scenes.js';
 import * as ops from './ops.js';
 
 const $ = s => document.querySelector(s);
@@ -250,8 +250,9 @@ export function newDialog() {
     m.querySelector('.starts').ondblclick = e => { if (e.target.closest('button')) m.querySelector('#nwOk').click(); };
     m.querySelector('#nwOk').onclick = async () => {
       K.closeModal();
-      const ready = from !== 'empty' && SCENES.find(x => x.id === from);
-      await loadScene(ready ? sceneDoc(from, pick) : blankDoc(pick));
+      const ready = from !== 'empty' && SCENES.find(x => x.id === from), doc = ready ? sceneDoc(from, pick) : blankDoc(pick);
+      await loadScene(doc);
+      const v = ready && editViewFor(doc); if (v) setEditView(v.eye, v.at);
       S.sampleUntouched = false; emit('changed'); saveSoon();
       K.toast(ready ? `Here’s your ${ready.name.toLowerCase()}. Tap anything in it to move it or change its colours.` : `New ${pick} scene. Press + to add things.`);
     };

@@ -158,6 +158,11 @@ export function setCamView(on) {
   invalidate();
 }
 
+/** Point the 3D view (not the scene's camera) from `eye` at `at`. */
+export function setEditView(eye, at) {
+  E.orbit.target.set(...at); E.edCam.position.set(...eye); E.edCam.lookAt(E.orbit.target); E.orbit.update(); invalidate();
+}
+
 export function viewFrom(dir) {
   const T = S.T, t = E.orbit.target, d = E.edCam.position.distanceTo(t);
   const v = { front: [0, 0, 1], side: [1, 0, 0], top: [0, 1, .0001], home: [.55, .36, .75] }[dir];

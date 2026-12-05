@@ -139,10 +139,12 @@ export const SCENES = [
   } },
 ];
 
+const targets = new WeakMap(); // scene -> the point its camera looks at
+
 /** A fresh copy of a ready-made scene, in the given picture shape. */
 export function sceneDoc(id, page) {
   const s = SCENES.find(x => x.id === id); if (!s) return null;
-  const d = s.make(page), at = d._at; delete d._at;
+  const d = s.make(page), at = d._at; delete d._at; targets.set(d, at);
   // The scenes are laid out for a wide picture. A narrower one sees less from side to side,
   // so the camera steps back a little (not all the way, or there'd be mostly sky and ground).
   const f = S.kit.FORMATS.find(x => x.id === page), a = f ? f.a / f.b : 16 / 9;
@@ -151,4 +153,15 @@ export function sceneDoc(id, page) {
     cam.pos = cam.pos.map((v, i) => r4(at[i] + (v - at[i]) * k));
   }
   return tidyNames(d);
+}
+
+/**
+ * Where the 3D view starts for a fresh ready-made scene: a little higher and further back than the camera,
+ * and a step round to the left, so you see the whole set and the camera itself sits off to one side.
+ */
+export function editViewFor(d) {
+  const at = targets.get(d), cam = d.objects.find(o => o.type === 'camera');
+  if (!at || !cam) return null;
+  const dx = cam.pos[0] - at[0], dz = cam.pos[2] - at[2], a = Math.atan2(dx, dz) - 35 * Math.PI / 180, flat = Math.hypot(dx, dz) * 1.15;
+  return { eye: [at[0] + Math.sin(a) * flat, cam.pos[1] + 1.6, at[2] + Math.cos(a) * flat], at };
 }

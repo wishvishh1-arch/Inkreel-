@@ -142,6 +142,8 @@ input[type=range]{flex:1;accent-color:var(--blue);height:28px;margin:0}
 .tl{grid-area:tl;background:var(--panel);border-top:1px solid var(--line);padding:6px 12px 10px}
 .ctrl{display:flex;align-items:center;gap:2px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}
 .ctrl>*{flex:none}
+.ctrl.more{-webkit-mask-image:linear-gradient(to left,transparent,#000 44px);mask-image:linear-gradient(to left,transparent,#000 44px)}
+.sidedim{display:none}
 .ctrl .sep{width:1px;height:24px;background:var(--line);margin:0 8px;flex:none}
 .playb{width:44px;height:44px;border-radius:50%;background:var(--red);color:#fff;margin:0 4px}
 .playb:hover{background:#d4382f}
@@ -237,6 +239,8 @@ kbd{font:inherit;background:var(--panel2);border:1px solid var(--line);border-ra
  .studio{grid-template-columns:62px minmax(0,1fr);grid-template-areas:"tools stage" "tl tl"}
  .side{position:fixed;right:0;top:0;bottom:0;width:min(320px,90vw);z-index:40;transform:translateX(105%);transition:transform .22s ease;box-shadow:-12px 0 34px var(--shadow)}
  .side.open{transform:none}
+ .sidedim{display:block;position:fixed;inset:0;z-index:39;background:rgba(18,16,24,.32);opacity:0;visibility:hidden;transition:opacity .22s,visibility .22s}
+ .side.open+.sidedim{opacity:1;visibility:visible}
  .sidehead{display:flex;align-items:center;justify-content:space-between;margin:-4px 0 -8px}
  .sidehead b{font-size:17px}
  .panelbtn{display:grid}
@@ -268,7 +272,7 @@ kbd{font:inherit;background:var(--panel2);border:1px solid var(--line);border-ra
  .tl{padding:4px 8px 8px}
  #toast{bottom:210px}
 }
-@media (prefers-reduced-motion:reduce){.side,#toast,.bar i{transition:none}}
+@media (prefers-reduced-motion:reduce){.side,.sidedim,#toast,.bar i{transition:none}}
 </style>
 <link rel="stylesheet" href="studio3d.css">
 </head>
@@ -438,6 +442,7 @@ kbd{font:inherit;background:var(--panel2);border:1px solid var(--line);border-ra
    <label class="paper"><input type="color" id="paper" value="#fffdf8"> Paper colour</label>
   </section>
  </aside>
+ <div class="sidedim" aria-hidden="true"></div>
  <footer class="tl" aria-label="Timeline">
   <div class="ctrl">
    <button class="ib" id="first" aria-label="First frame" title="First frame"><svg class="i"><use href="#i-first"/></svg></button>
@@ -503,6 +508,7 @@ kbd{font:inherit;background:var(--panel2);border:1px solid var(--line);border-ra
   </section>
   <div class="props3" id="props3"></div>
  </aside>
+ <div class="sidedim" aria-hidden="true"></div>
  <footer class="tl tl3" aria-label="Timeline">
   <div class="ctrl">
    <button class="ib" id="t3start" aria-label="Go to the start" title="Go to the start (Home)"><svg class="i"><use href="#i-first"/></svg></button>
@@ -1096,10 +1102,12 @@ document.addEventListener('keydown',e=>{
  else if(k==='n')addFrame();else if(k==='d')dupFrame();else if(k==='k')toggleOnion();else if(k==='escape')closeSide()});
 const VIEWS=['animate','studio3d','play'];
 // the 3D studio loads the first time its tab opens; it gets the same dialogs, saving and video tools as Animate
+$$('.sidedim').forEach(d=>d.addEventListener('click',()=>d.previousElementSibling.classList.remove('open')));
+$$('.ctrl').forEach(c=>{const f=()=>c.classList.toggle('more',c.scrollLeft+c.clientWidth<c.scrollWidth-2);c.addEventListener('scroll',f,{passive:true});new ResizeObserver(f).observe(c);f()});
 const KIT={modal,closeModal,toast,icon,esc,saveFile,pickCodec,muxLib,FORMATS,QUALS,dimsFor,fmtOf,evenR,qName,idbGet,idbSet,dlP,inClaude,modalOpen:()=>!M.hidden,menuOpen:()=>!AM.hidden};
 let s3d=null;
 function show3d(on){if(!on&&!s3d)return;(s3d||(s3d=import('./s3d/main.js').catch(e=>{s3d=null;throw e}))).then(m=>m.show(on,KIT)).catch(()=>{if(on){const l=$('#v3load');l.hidden=false;l.innerHTML='<div class="card fail3"><h2>3D studio</h2><p>Couldn’t load the 3D studio. Check your connection, then reload the page.</p></div>'}})}
-function route(){const h=location.hash.slice(1);view=VIEWS.includes(h)?h:'animate';$$('.view').forEach(v=>v.hidden=v.id!=='v-'+view);
+function route(){const h=location.hash.slice(1);view=VIEWS.includes(h)?h:'animate';$$('.view').forEach(v=>v.hidden=v.id!=='v-'+view);$$('.side.open').forEach(x=>x.classList.remove('open'));
  $$('.tabs a').forEach(a=>{if(a.dataset.v===view)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});$('#topActs').hidden=view!=='animate';$('#topActs3d').hidden=view!=='studio3d';if(view!=='animate'&&P)stopIf();else req();
  show3d(view==='studio3d')}
 window.addEventListener('hashchange',route);

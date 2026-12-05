@@ -24,7 +24,7 @@ export function renderTrack() {
   let r = '';
   for (let t = 0; t <= dur + 1e-6; t += minor) {
     const major = Math.abs(t / step - Math.round(t / step)) < 1e-6;
-    const edge = t < 1e-6 ? ' style="transform:none"' : t > dur - 1e-6 ? ' style="transform:translateX(-100%)"' : '';
+    const edge = t < 1e-6 ? ' style="transform:translateX(9px)"' : t > dur - 1e-6 ? ' style="transform:translateX(-100%)"' : '';
     r += `<i class="${major ? 'mj' : 'mn'}" style="left:${xOf(t).toFixed(1)}px">${major ? `<span${edge}>${Math.round(t * 10) / 10}s</span>` : ''}</i>`;
   }
   ruler.innerHTML = r;

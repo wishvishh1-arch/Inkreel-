@@ -2,7 +2,7 @@
 (() => {
   // Address of the live website, shown when this copy of the page can't reach a game server
   // (for example the preview on claude.ai). Fill in after deploying.
-  const SITE_URL = '';
+  const SITE_URL = 'https://inkreel.onrender.com/#play';
 
   const $ = s => document.querySelector(s);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

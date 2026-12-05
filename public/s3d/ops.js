@@ -4,6 +4,7 @@ import { E, invalidate, shotCam, dropPoint, setCamView } from './engine.js';
 import { applyWorld, lightShadows } from './world.js';
 import { build, refresh, newObject, isLight, parseAsset, readPose } from './objects.js';
 import { hasKeys, evalAt, writeBack, touched, sample } from './anim.js';
+import { PROPS, propRoom } from './props.js';
 
 /* ---------- undo ---------- */
 const undo = [], redo = [];
@@ -126,12 +127,14 @@ const LIGHT_LIMIT = 8;
 export function addObject(type, extra) {
   if (isLight(type) && S.doc.objects.filter(o => isLight(o.type)).length >= LIGHT_LIMIT) { S.kit.toast(`A scene can have up to ${LIGHT_LIMIT} lamps and spotlights`); return null; }
   const o = newObject(type, extra);
-  const spot = freeSpot(type, extra);
-  o.pos[0] = r4(spot.x); o.pos[2] = r4(spot.z + (type === 'spot' ? 2 : 0));
+  const on = type === 'prop' ? onSurface(o) : null;
+  if (on) { o.pos = [r4(on.x), r4(on.y), r4(on.z)]; o._on = on.name; }
+  else { const spot = freeSpot(type, o); o.pos[0] = r4(spot.x); o.pos[2] = r4(spot.z + (type === 'spot' ? 2 : 0)); }
   o.name = uniqueName(o.name);
   S.doc.objects.push(o);
   const obj = build(o); E.rt.set(o.id, obj); E.content.add(obj);
   if (isLight(type)) lightShadows();
+  S.landedOn = o._on || null; delete o._on; // just for the message; not part of the scene
   commit(); select([o.id]);
   return o;
 }
@@ -139,10 +142,12 @@ export function addObject(type, extra) {
 /** Room each new thing needs on the floor, roughly (metres from its middle). */
 const ROOM = { plane: 1.42, text: .8, torus: .55, character: .4, model: .9 };
 /** The nearest clear patch of floor to the middle of the view, so new things don't land inside others. */
-function freeSpot(type) {
+function freeSpot(type, o) {
   const T = S.T, p = dropPoint();
   if (isLight(type)) return p;
-  const need = ROOM[type] ?? .55, box = new T.Box3(), v = new T.Vector3();
+  const def = type === 'prop' && PROPS[o.prop.kind];
+  if (def && def.size[1] < .2) return p; // rugs, roads and water go under things, so they can overlap
+  const need = def ? propRoom(o.prop.kind) : ROOM[type] ?? .55, box = new T.Box3(), v = new T.Vector3();
   const taken = [];
   for (const o of S.doc.objects) {
     if (o.parent || o.type === 'camera' || isLight(o.type) || !o.vis) continue;
@@ -160,6 +165,79 @@ function freeSpot(type) {
     }
   }
   return p;
+}
+
+/* ---------- resting things on surfaces ---------- */
+/** Solid, visible scene meshes a downward ray can land on (not lights, cameras or helpers), minus `skip`'s own parts. */
+function solids(skip) {
+  const out = [], own = new Set(skip ? [skip.id, ...descendants(skip.id)] : []);
+  for (const o of S.doc.objects) {
+    if (own.has(o.id) || !o.vis || o.type === 'camera' || isLight(o.type)) continue;
+    const obj = E.rt.get(o.id); if (!obj) continue;
+    let shown = true; for (let p = obj; p && p !== E.content; p = p.parent) if (!p.visible) shown = false;
+    if (!shown) continue;
+    obj.traverse(c => { if (c.isMesh && c.visible && (c.layers.mask & 1) && c.userData.oid === o.id) out.push(c); });
+  }
+  return out;
+}
+const DOWN = () => new S.T.Vector3(0, -1, 0);
+function firstHit(x, y, z, meshes) {
+  E.ray.set(new S.T.Vector3(x, y, z), DOWN()); E.ray.near = 0; E.ray.far = 1000;
+  const h = E.ray.intersectObjects(meshes, false)[0];
+  E.ray.far = Infinity;
+  return h || null;
+}
+
+/** When a table, desk, counter or plate is selected, small new things land on it. */
+function onSurface(o) {
+  if (S.sel.length !== 1) return null;
+  const s = byId(S.sel[0]), sd = s && s.type === 'prop' && PROPS[s.prop.kind], nd = PROPS[o.prop.kind];
+  if (!sd || !sd.top || !nd) return null;
+  const T = S.T, obj = E.rt.get(s.id); if (!obj) return null;
+  const b = new T.Box3().setFromObject(obj), sz = b.getSize(new T.Vector3()), c = b.getCenter(new T.Vector3());
+  const r = Math.max(nd.size[0], nd.size[2]) / 2;
+  if (r * 2 > Math.min(sz.x, sz.z) * .92) return null; // too big to sit on it
+  const meshes = solids(null), from = b.max.y + 2;
+  const ok = (x, z) => [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].every(([dx, dz]) => { const h = firstHit(x + dx, from, z + dz, meshes); return h && h.object.userData.oid === s.id; });
+  for (let ring = 0; ring < 8; ring++) {
+    const rad = ring * .08, steps = ring ? Math.max(6, Math.round(2 * Math.PI * rad / .08)) : 1;
+    for (let k = 0; k < steps; k++) {
+      const a = (k / steps) * Math.PI * 2, x = c.x + Math.cos(a) * rad, z = c.z + Math.sin(a) * rad;
+      if (ok(x, z)) { const h = firstHit(x, from, z, meshes); return { x, y: h.point.y, z, name: s.name }; }
+    }
+  }
+  return null;
+}
+
+/** Let the selected things fall straight down until they rest on the floor or on whatever is under them. */
+export function dropSelected() {
+  const T = S.T, ids = S.sel.filter(id => { const o = byId(id); return o && o.type !== 'camera' && !isLight(o.type); });
+  if (!ids.length) return;
+  const names = [];
+  for (const id of ids) {
+    const o = byId(id), obj = E.rt.get(id); if (!obj) continue;
+    obj.updateMatrixWorld(true);
+    const b = new T.Box3().setFromObject(obj); if (b.isEmpty()) continue;
+    const meshes = solids(o), c = b.getCenter(new T.Vector3()), sz = b.getSize(new T.Vector3());
+    let best = null, on = null;
+    for (const [fx, fz] of [[0, 0], [-.3, -.3], [.3, -.3], [-.3, .3], [.3, .3]]) {
+      const h = firstHit(c.x + fx * sz.x, b.max.y + .001, c.z + fz * sz.z, meshes);
+      if (h && (best === null || h.point.y > best)) { best = h.point.y; on = h.object.userData.oid; }
+    }
+    if (best === null) { best = 0; on = null; }
+    const dy = best - b.min.y;
+    if (Math.abs(dy) < 1e-4) { names.push(null); continue; }
+    const w = obj.getWorldPosition(new T.Vector3()); w.y += dy;
+    if (obj.parent) obj.parent.worldToLocal(w);
+    obj.position.copy(w);
+    writeBack(o, obj);
+    const under = on && byId(on);
+    names.push(under ? under.name : 'the floor');
+  }
+  commit(); invalidate(); emit('selection');
+  const moved = names.filter(Boolean);
+  if (!moved.length) S.kit.toast(ids.length > 1 ? 'They are already resting on something.' : 'It is already resting on something.');
+  else S.kit.toast(ids.length > 1 ? `Dropped ${moved.length} thing${moved.length > 1 ? 's' : ''} down` : `Dropped onto ${moved[0]}`);
 }
 
 export function uniqueName(base) {

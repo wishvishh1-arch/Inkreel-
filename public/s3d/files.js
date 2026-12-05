@@ -4,11 +4,13 @@ import { E, invalidate, beginShot, shot, endShot, setCamView } from './engine.js
 import { applyWorld, defaultWorld, SKIES } from './world.js';
 import { newObject, quatFromDeg, poseData, parseAsset, fitModel, forgetAsset, FINISHES, JOINTS, SHAPES, isLight } from './objects.js';
 import { putKey, bakeClip, evalAt, hasKeys } from './anim.js';
+import { PROPS } from './props.js';
+import { SCENES, sceneDoc } from './scenes.js';
 import * as ops from './ops.js';
 
 const $ = s => document.querySelector(s);
 let K;
-const TYPES = new Set([...SHAPES.map(s => s[0]), 'text', 'character', 'lamp', 'spot', 'camera', 'group', 'model']);
+const TYPES = new Set([...SHAPES.map(s => s[0]), 'text', 'character', 'lamp', 'spot', 'camera', 'group', 'model', 'prop']);
 const MAX_OBJECTS = 400, MAX_MODEL = 80 * 1024 * 1024;
 
 /* ---------- making scenes ---------- */
@@ -72,8 +74,9 @@ export function cleanDoc(d) {
   let cams = 0;
   for (const s of d.objects.slice(0, MAX_OBJECTS)) {
     if (!s || !TYPES.has(s.type)) continue;
+    if (s.type === 'prop' && !(s.prop && PROPS[s.prop.kind])) continue; // a thing this version doesn't know
     if (s.type === 'camera' && cams++) continue; // one camera films the scene
-    const base = newObject(s.type);
+    const base = newObject(s.type, s.type === 'prop' ? { prop: { kind: s.prop.kind } } : {});
     let id = typeof s.id === 'string' && /^[\w-]{1,40}$/.test(s.id) && !ids.has(s.id) ? s.id : uid('o');
     ids.add(id);
     const o = { ...base, id, name: str(s.name, base.name, 40), parent: typeof s.parent === 'string' ? s.parent : null, vis: s.vis !== false,
@@ -83,6 +86,7 @@ export function cleanDoc(d) {
     if (s.type === 'character') { const c = s.char || {}; o.char = { skin: col(c.skin, base.char.skin), hair: col(c.hair, base.char.hair), top: col(c.top, base.char.top), bottom: col(c.bottom, base.char.bottom), shoes: col(c.shoes, base.char.shoes), finish: ['clay', 'plastic', 'cartoon'].includes(c.finish) ? c.finish : 'clay', pose: poseOf(c.pose, base.char.pose) }; }
     if (isLight(s.type)) { const L = s.light || {}; o.light = { color: col(L.color, base.light.color), power: nm(L.power, base.light.power, 0, 400) }; if (s.type === 'spot') o.light.angle = Math.round(nm(L.angle, 35, 8, 80)); }
     if (s.type === 'camera') o.cam = { lens: Math.round(nm(s.cam && s.cam.lens, 35, 12, 135)) };
+    if (s.type === 'prop') { const p = s.prop, c = p.cols || {}; o.prop = { kind: p.kind, cols: Object.fromEntries(PROPS[p.kind].slots.map(([k, , d]) => [k, col(c[k], d)])), finish: ['clay', 'plastic', 'cartoon'].includes(p.finish) ? p.finish : base.prop.finish }; }
     if (s.type === 'model') { const m = s.model || {}; o.model = { asset: typeof m.asset === 'string' ? m.asset.slice(0, 40) : null, fit: nm(m.fit, 1, 1e-4, 1e4), off: vec(m.off, [0, 0, 0], -1e4, 1e4) }; }
     if (Array.isArray(s.keys)) {
       const seen = new Set();
@@ -229,19 +233,27 @@ export function shapeDialog() {
 const hasWork = () => !S.sampleUntouched && (S.doc.objects.length > 1 || S.doc.objects.some(hasKeys));
 export function newDialog() {
   const F = S.kit.FORMATS;
-  let pick = S.doc.page;
+  let pick = S.doc.page, from = 'empty';
+  const starts = [['empty', 'Empty stage', 'Ground, sky and a camera'], ...SCENES.map(x => [x.id, x.name, x.sub])];
   const shp = f => { const sc = Math.min(64 / f.a, 44 / f.b); return `<span class="shp"><i style="width:${Math.round(f.a * sc)}px;height:${Math.round(f.b * sc)}px"></i></span>`; };
-  K.modal(`<h2>New scene</h2><p class="m">Start with an empty stage: ground, sky and a camera. Pick a picture shape for where you’ll share it. You can change it later.</p>
+  K.modal(`<h2>New scene</h2><p class="m">Start with an empty stage or a ready-made scene. Everything in a scene can be moved, recoloured or deleted.</p>
+   <h4 class="mh">Start with</h4><div class="starts" role="radiogroup" aria-label="Start with">${starts.map(([id, n, sub], i) => `<button role="radio" data-s="${id}" aria-checked="${id === from}"><i class="pic" style="--i:${i}"></i><b>${n}</b><small>${sub}</small></button>`).join('')}</div>
    <h4 class="mh">Picture shape</h4><div class="fmts" role="radiogroup" aria-label="Picture shape">${F.map(f => `<button role="radio" data-f="${f.id}" aria-checked="${f.id === pick}">${shp(f)}<b>${f.id} ${f.name}</b><small>${f.use}</small></button>`).join('')}</div>
    ${hasWork() ? `<p class="warn">This replaces “${K.esc(S.doc.name)}” on this device. Export it as a project file first if you want to keep it.</p>` : ''}
    <div class="acts"><button class="btn" data-close>Cancel</button><button class="btn pri" id="nwOk">Create</button></div>`, m => {
-    const paint = () => m.querySelectorAll('.fmts button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.f === pick)));
+    const paint = () => {
+      m.querySelectorAll('.fmts button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.f === pick)));
+      m.querySelectorAll('.starts button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.s === from)));
+    };
     m.querySelector('.fmts').onclick = e => { const b = e.target.closest('button'); if (b) { pick = b.dataset.f; paint(); } };
+    m.querySelector('.starts').onclick = e => { const b = e.target.closest('button'); if (b) { from = b.dataset.s; paint(); } };
+    m.querySelector('.starts').ondblclick = e => { if (e.target.closest('button')) m.querySelector('#nwOk').click(); };
     m.querySelector('#nwOk').onclick = async () => {
       K.closeModal();
-      await loadScene(blankDoc(pick));
+      const ready = from !== 'empty' && SCENES.find(x => x.id === from);
+      await loadScene(ready ? sceneDoc(from, pick) : blankDoc(pick));
       S.sampleUntouched = false; emit('changed'); saveSoon();
-      K.toast(`New ${pick} scene. Press + to add things.`);
+      K.toast(ready ? `Here’s your ${ready.name.toLowerCase()}. Tap anything in it to move it or change its colours.` : `New ${pick} scene. Press + to add things.`);
     };
   }, 'sheet-lg');
 }

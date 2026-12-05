@@ -1,6 +1,7 @@
 // Builds three.js objects from scene data: shapes, text, characters, lights, the camera, groups and imported models.
 import { S, uid, r4 } from './state.js';
 import { loadFont } from './three.js';
+import { PROPS, PROP_LIST, propDefaults, propIcon, buildProp, refreshProp } from './props.js';
 
 export const PALETTE = ['#e8443a', '#3d6fe0', '#f2b705', '#7bb662', '#7b5ce0', '#ff8c42', '#2bb3a3', '#e05ca7'];
 
@@ -16,14 +17,18 @@ export const FINISHES = [
 ];
 export const finishDefault = f => (FINISHES.find(x => x[0] === f) || FINISHES[1])[2];
 
-export const TYPE_NAMES = { box: 'Cube', sphere: 'Ball', cylinder: 'Cylinder', cone: 'Cone', pyramid: 'Pyramid', torus: 'Donut', capsule: 'Capsule', plane: 'Flat square', text: 'Text', character: 'Character', lamp: 'Lamp', spot: 'Spotlight', camera: 'Camera', group: 'Group', model: 'Model' };
-export const TYPE_ICONS = { box: 'cube', sphere: 'sphere', cylinder: 'cylinder', cone: 'cone', pyramid: 'pyramid', torus: 'torus', capsule: 'capsule', plane: 'plane', text: 'text', character: 'person', lamp: 'bulb', spot: 'spot', camera: 'camera', group: 'group', model: 'import' };
+export const TYPE_NAMES = { box: 'Cube', sphere: 'Ball', cylinder: 'Cylinder', cone: 'Cone', pyramid: 'Pyramid', torus: 'Donut', capsule: 'Capsule', plane: 'Flat square', text: 'Text', character: 'Character', lamp: 'Lamp', spot: 'Spotlight', camera: 'Camera', group: 'Group', model: 'Model', prop: 'Object' };
+export const TYPE_ICONS = { box: 'cube', sphere: 'sphere', cylinder: 'cylinder', cone: 'cone', pyramid: 'pyramid', torus: 'torus', capsule: 'capsule', plane: 'plane', text: 'text', character: 'person', lamp: 'bulb', spot: 'spot', camera: 'camera', group: 'group', model: 'import', prop: 'cube' };
+/** The icon and the kind of thing, as shown in the scene list and the settings panel. */
+export const objIcon = o => (o.type === 'prop' ? propIcon(o.prop.kind) : TYPE_ICONS[o.type] || 'cube');
+export const objKind = o => (o.type === 'prop' ? (PROPS[o.prop.kind] || {}).name || 'Object' : TYPE_NAMES[o.type] || '');
 export const isMeshType = t => SHAPES.some(s => s[0] === t) || t === 'text' || t === 'model';
 export const isLight = t => t === 'lamp' || t === 'spot';
 
 /* ---------- scene data ---------- */
 let colourTurn = 0;
 export function newObject(type, extra = {}) {
+  const { prop, ...rest } = extra;
   const o = { id: uid('o'), type, name: TYPE_NAMES[type] || 'Object', parent: null, vis: true, pos: [0, 0, 0], rot: [0, 0, 0, 1], scl: [1, 1, 1], keys: [] };
   if (LIFT[type] != null) o.pos[1] = LIFT[type];
   if (isMeshType(type)) o.mat = { color: PALETTE[colourTurn++ % PALETTE.length], finish: 'plastic', shine: finishDefault('plastic') };
@@ -33,7 +38,12 @@ export function newObject(type, extra = {}) {
   if (type === 'spot') { o.light = { color: '#ffffff', power: 120, angle: 35 }; o.pos = [0, 3.6, 2]; o.rot = quatFromDeg(-60, 0, 0); }
   if (type === 'camera') { o.cam = { lens: 35 }; o.name = 'Camera'; }
   if (type === 'model') o.model = { asset: null, fit: 1, off: [0, 0, 0] };
-  return Object.assign(o, extra);
+  if (type === 'prop') {
+    const kind = prop && PROPS[prop.kind] ? prop.kind : PROP_LIST[0], def = PROPS[kind];
+    o.prop = { kind, cols: { ...propDefaults(kind), ...((prop && prop.cols) || {}) }, finish: (prop && prop.finish) || def.fin || 'clay' };
+    o.name = def.name; if (def.lift) o.pos[1] = def.lift;
+  }
+  return Object.assign(o, rest);
 }
 
 export function quatFromDeg(x, y, z) {
@@ -332,6 +342,7 @@ export function build(o) {
   else if (o.type === 'spot') obj = buildSpot(o);
   else if (o.type === 'camera') obj = buildCamera(o);
   else if (o.type === 'model') obj = buildModel(o);
+  else if (o.type === 'prop') obj = buildProp(o, ramp());
   else obj = new T.Group();
   obj.name = o.name;
   obj.userData.oid = o.id;
@@ -374,5 +385,6 @@ export function refresh(o, obj) {
     }
   }
   if (o.type === 'camera') obj.setFocalLength(o.cam.lens);
+  if (o.type === 'prop' && !refreshProp(o, obj)) return false;
   return true;
 }

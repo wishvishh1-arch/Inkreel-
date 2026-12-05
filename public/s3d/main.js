@@ -2,7 +2,8 @@
 import { S, on, emit, byId, primary } from './state.js';
 import { loadThree } from './three.js';
 import { E, initEngine, startLoop, invalidate, setCamView, viewFrom, frameObject, shotCam } from './engine.js';
-import { SHAPES, TYPE_ICONS, fontReady, jointName } from './objects.js';
+import { SHAPES, objIcon, fontReady, jointName } from './objects.js';
+import { PROPS, PROP_LIST, PROP_CATS } from './props.js';
 import * as ops from './ops.js';
 import { initPanel, renderProps, renderList, syncNumbers } from './panel.js';
 import { initTimeline, renderTrack, syncSettings, togglePlay, keyNow, nextKey, prevKey, stepFrame } from './timeline.js';
@@ -77,28 +78,115 @@ function bindTools() {
 }
 
 /* ---------- adding things ---------- */
+const BASICS = [
+  ...SHAPES.map(([t, n, i]) => ({ t, n, i, g: 'shape', k: { box: 'block square brick', sphere: 'sphere round', cylinder: 'tube pipe round', cone: 'party hat', pyramid: 'triangle', torus: 'ring', capsule: 'pill', plane: 'floor ground tile' }[t] })),
+  { t: 'character', n: 'Character', i: 'person', g: 'more', k: 'person people human figure man woman boy girl kid' },
+  { t: 'text', n: '3D text', i: 'text', g: 'more', k: 'words letters title writing name' },
+  { t: 'lamp', n: 'Lamp', i: 'bulb', g: 'more', k: 'light bulb glow' },
+  { t: 'spot', n: 'Spotlight', i: 'spot', g: 'more', k: 'light stage beam' },
+];
+const CATS = [['basics', 'Basics', 'cube'], ...PROP_CATS];
+const CAT_KEY = 'inkreel-3d-addcat', SPRITE_COLS = 10; // props.webp: 10 pictures a row, in PROP_LIST order
+const words = s => s.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+/** How well an entry matches what was typed: 0 means not at all. Names count more than other words. */
+function score(q, name, more) {
+  const nw = words(name), mw = words(more);
+  let total = 0;
+  for (const w of q) {
+    const best = nw.includes(w) ? 4 : nw.some(x => x.startsWith(w)) ? 3 : mw.includes(w) ? 2 : mw.some(x => x.startsWith(w)) ? 1 : 0;
+    if (!best) return 0;
+    total += best;
+  }
+  return total;
+}
+/** The selected thing, when it is a table, desk or counter that small things can be put on. */
+function surface() {
+  const o = S.sel.length === 1 && byId(S.sel[0]);
+  return o && o.type === 'prop' && PROPS[o.prop.kind] && PROPS[o.prop.kind].top ? o : null;
+}
+
 function addDialog() {
   if (S.playing) ops.play(false);
-  const tile = (t, n, i) => `<button data-add="${t}">${K.icon(i)}<span>${n}</span></button>`;
-  K.modal(`<h2>Add to the scene</h2><p class="m">New things appear in the middle of your view.</p>
-   <h4 class="mh">Shapes</h4><div class="adds">${SHAPES.map(([t, n, i]) => tile(t, n, i)).join('')}</div>
-   <h4 class="mh">More</h4><div class="adds">${tile('text', '3D text', 'text')}${tile('character', 'Character', 'person')}${tile('lamp', 'Lamp', 'bulb')}${tile('spot', 'Spotlight', 'spot')}</div>
-   <h4 class="mh">From a file</h4><button class="opt" data-add="import">${K.icon('import')}<span><b>Import a 3D model</b><small>GLB, glTF, OBJ or STL, up to 80 MB</small></span></button>
+  let cat = 'basics';
+  try { const c = localStorage.getItem(CAT_KEY); if (CATS.some(x => x[0] === c)) cat = c; } catch (_) {}
+  const top = surface();
+  const basic = b => `<button data-add="${b.t}"><i class="th ic">${K.icon(b.i)}</i><span>${b.n}</span></button>`;
+  const prop = kind => {
+    const i = PROP_LIST.indexOf(kind);
+    return `<button data-add="prop:${kind}"><i class="th" style="--x:${i % SPRITE_COLS};--y:${Math.floor(i / SPRITE_COLS)}"></i><span>${K.esc(PROPS[kind].name)}</span></button>`;
+  };
+  const importRow = `<button class="opt" data-add="import">${K.icon('import')}<span><b>Import a 3D model</b><small>GLB, glTF, OBJ or STL, up to 80 MB</small></span></button>`;
+  const catHTML = c => c === 'basics'
+    ? `<h4 class="mh">Shapes</h4><div class="agrid">${BASICS.filter(b => b.g === 'shape').map(basic).join('')}</div>
+       <h4 class="mh">Characters, text and lights</h4><div class="agrid">${BASICS.filter(b => b.g === 'more').map(basic).join('')}</div>
+       <h4 class="mh">From a file</h4>${importRow}`
+    : `<div class="agrid">${PROP_LIST.filter(k => PROPS[k].cat === c).map(prop).join('')}</div>`;
+  const searchHTML = text => {
+    const q = words(text);
+    const found = [
+      ...BASICS.map((b, i) => [score(q, b.n, b.k), i, basic(b)]),
+      ...PROP_LIST.map((kind, i) => { const d = PROPS[kind]; return [score(q, d.name, d.k + ' ' + PROP_CATS.find(c => c[0] === d.cat)[1]), 100 + i, prop(kind)]; }),
+    ].filter(f => f[0] > 0).sort((a, b) => b[0] - a[0] || a[1] - b[1]);
+    if (!found.length) return `<div class="aempty"><p><b>Nothing called “${K.esc(text.trim())}” yet.</b></p><p class="m">Try another word, like chair, tree or car. Or bring in a model of your own:</p>${importRow}</div>`;
+    return `<p class="acount">${found.length} ${found.length === 1 ? 'match' : 'matches'}</p><div class="agrid">${found.map(f => f[2]).join('')}</div>`;
+  };
+  K.modal(`<h2>Add to the scene</h2>
+   <p class="m" id="addNote">${top ? `Small objects you add now go on top of <b>${K.esc(top.name)}</b>.` : 'New things go in the middle of your view.'}</p>
+   <div class="ahead">
+    <label class="asearch">${K.icon('search')}<input type="search" id="addQ" placeholder="Search, like sofa, tree or car" aria-label="Search things to add" autocomplete="off" spellcheck="false" enterkeyhint="go"></label>
+    <div class="acats" role="group" aria-label="Kinds of things">${CATS.map(([id, n, i]) => `<button data-cat="${id}" aria-pressed="false">${K.icon(i)}${n}</button>`).join('')}</div>
+   </div>
+   <div class="ascroll" id="addList"></div>
    <div class="acts"><button class="btn" data-close>Close</button></div>`, m => {
-    // the dialog box is new each time it opens, so this listener goes away with it
-    m.querySelector('.sheet').addEventListener('click', e => {
+    // the dialog box is new each time it opens, so these listeners go away with it
+    const list = m.querySelector('#addList'), q = m.querySelector('#addQ'), chips = [...m.querySelectorAll('[data-cat]')];
+    const paint = () => {
+      const text = q.value.trim();
+      chips.forEach(b => b.setAttribute('aria-pressed', String(!text && b.dataset.cat === cat)));
+      list.innerHTML = text ? searchHTML(text) : catHTML(cat);
+      list.scrollTop = 0;
+    };
+    const row = m.querySelector('.acats'), fade = () => row.classList.toggle('more', row.scrollLeft + row.clientWidth < row.scrollWidth - 2);
+    row.addEventListener('scroll', fade, { passive: true }); new ResizeObserver(fade).observe(row);
+    row.addEventListener('click', e => {
+      const b = e.target.closest('[data-cat]'); if (!b) return;
+      cat = b.dataset.cat; q.value = '';
+      try { localStorage.setItem(CAT_KEY, cat); } catch (_) {}
+      paint();
+      b.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    });
+    q.addEventListener('input', paint);
+    q.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); const f = list.querySelector('[data-add]'); if (f) f.click(); } });
+    list.addEventListener('click', e => {
       const b = e.target.closest('[data-add]'); if (!b) return;
       K.closeModal();
-      const t = b.dataset.add;
-      if (t === 'import') { $('#model3').click(); return; }
-      if (S.pose) { S.pose = false; S.joint = null; }
-      const o = ops.addObject(t);
-      if (!o) return;
-      if (t === 'character') K.toast('Added a character. Pick a pose in the panel, or bend its arms and legs.');
-      else if (t === 'text') { if (!small()) { const i = document.querySelector('#props3 [data-v="text.value"]'); if (i) { i.focus(); i.select(); } } else K.toast('Added text. Tap Edit to change the words.'); }
-      else if (t === 'lamp' || t === 'spot') K.toast(`Added a ${t === 'lamp' ? 'lamp' : 'spotlight'}. Lights look best with a darker sky, like Sunset or Night.`);
+      add(b.dataset.add, top);
     });
-  }, 'sheet-lg');
+    paint();
+    requestAnimationFrame(() => { const on = m.querySelector('[data-cat][aria-pressed=true]'); if (on) on.scrollIntoView({ block: 'nearest', inline: 'nearest' }); });
+  }, 'sheet-lg sheet-add');
+  // on a phone the keyboard would cover the pictures, so only a computer starts in the search box
+  const f = coarse() ? $('.acats [aria-pressed=true]') : $('#addQ');
+  if (f) f.focus({ preventScroll: true });
+  $('#addList').scrollTop = 0;
+}
+
+function add(what, top) {
+  if (what === 'import') { $('#model3').click(); return; }
+  if (S.pose) { S.pose = false; S.joint = null; }
+  const [t, kind] = what.split(':');
+  const o = ops.addObject(t, kind ? { prop: { kind } } : undefined);
+  if (!o) return;
+  if (t === 'prop') {
+    let tip = '';
+    try { if (!localStorage.getItem('inkreel-3d-proptip')) { localStorage.setItem('inkreel-3d-proptip', '1'); tip = small() ? ' Tap Edit to change its colours.' : ' Change its colours in the panel.'; } } catch (_) {}
+    if (S.landedOn) K.toast(`${o.name} is on top of ${S.landedOn}.${tip}`);
+    else if (top && byId(top.id)) K.toast(`${o.name} is too big to go on ${top.name}, so it’s on the floor.${tip}`);
+    else if (tip) K.toast(`Added ${o.name}.${tip}`);
+  }
+  else if (t === 'character') K.toast('Added a character. Pick a pose in the panel, or bend its arms and legs.');
+  else if (t === 'text') { if (!small()) { const i = document.querySelector('#props3 [data-v="text.value"]'); if (i) { i.focus(); i.select(); } } else K.toast('Added text. Tap Edit to change the words.'); }
+  else if (t === 'lamp' || t === 'spot') K.toast(`Added a ${t === 'lamp' ? 'lamp' : 'spotlight'}. Lights look best with a darker sky, like Sunset or Night.`);
 }
 
 /* ---------- header ---------- */
@@ -154,7 +242,7 @@ function paintChip() {
   const c = $('#v3chip'), o = primary(), n = S.sel.length;
   if (!n && !S.world) { c.hidden = true; return; }
   c.hidden = false;
-  c.innerHTML = n > 1 ? `${K.icon('group')}<span>${n} selected</span><b>Edit</b>` : S.world && !n ? `${K.icon('globe')}<span>World</span><b>Edit</b>` : `${K.icon(TYPE_ICONS[o.type] || 'cube')}<span>${K.esc(o.name)}</span><b>Edit</b>`;
+  c.innerHTML = n > 1 ? `${K.icon('group')}<span>${n} selected</span><b>Edit</b>` : S.world && !n ? `${K.icon('globe')}<span>World</span><b>Edit</b>` : `${K.icon(objIcon(o))}<span>${K.esc(o.name)}</span><b>Edit</b>`;
 }
 
 function bindViewport() {

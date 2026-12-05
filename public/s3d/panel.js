@@ -2,9 +2,10 @@
 import { S, on, emit, byId, primary, kids, r4, clamp, fmtT } from './state.js';
 import { E, invalidate, setCamView } from './engine.js';
 import { applyWorld, SKIES } from './world.js';
-import { PALETTE, FINISHES, finishDefault, TYPE_NAMES, TYPE_ICONS, isMeshType, isLight, POSES, poseData, jointName, JOINTS } from './objects.js';
+import { PALETTE, FINISHES, finishDefault, TYPE_NAMES, objIcon, objKind, isMeshType, isLight, POSES, poseData, jointName, JOINTS } from './objects.js';
 import { hasKeys, walkCycle, fullTurn, capture, touched, evalAt } from './anim.js';
 import * as ops from './ops.js';
+import { PROPS, PROP_FINISHES } from './props.js';
 
 const $ = s => document.querySelector(s);
 let K; // the shared kit (icon, esc, toast…)
@@ -34,7 +35,7 @@ export function renderList() {
   let h = `<li class="orow world${S.world ? ' on' : ''}"><button class="oname" data-world>${ic('globe')}<span>World</span><small>Sky, sun, ground</small></button></li>`;
   for (const [o, d] of rowsInOrder()) {
     const cam = o.type === 'camera';
-    h += `<li class="orow${sel.has(o.id) ? ' on' : ''}${o.vis ? '' : ' off'}" style="--d:${d}"><button class="oname" data-id="${o.id}" title="${esc(o.name)}">${ic(TYPE_ICONS[o.type] || 'cube')}<span>${esc(o.name)}</span>${hasKeys(o) ? '<i class="kdot" title="Moves on the timeline"></i>' : ''}</button>`
+    h += `<li class="orow${sel.has(o.id) ? ' on' : ''}${o.vis ? '' : ' off'}" style="--d:${d}"><button class="oname" data-id="${o.id}" title="${esc(o.name)}">${ic(objIcon(o))}<span>${esc(o.name)}</span>${hasKeys(o) ? '<i class="kdot" title="Moves on the timeline"></i>' : ''}</button>`
       + (cam ? '<span class="oeye-sp"></span>' : `<button class="ib oeye" data-eye="${o.id}" aria-label="${o.vis ? 'Hide' : 'Show'} ${esc(o.name)}" title="${o.vis ? 'Hide' : 'Show'}${isLight(o.type) ? (o.vis ? ' (turns the light off)' : ' (turns the light on)') : ''}">${ic(o.vis ? 'eye' : 'eyeoff')}</button>`)
       + '</li>';
   }
@@ -84,7 +85,9 @@ function placeSection(o, obj) {
   let h = `<section class="pp"><h3>Place${inGroup}</h3>` + xyz('Position', 'p', v.p, .1, 'metres');
   if (!noRot) h += xyz('Turn', 'r', v.r, 5, 'degrees');
   if (!noSize) h += xyz('Size', 's', v.s, .1, '', `<button class="ib lock" data-a="lock" aria-pressed="${S.lock}" aria-label="Keep proportions" title="${S.lock ? 'Proportions locked: all sides change together' : 'Proportions unlocked: each side changes on its own'}">${ic('lock')}</button>`);
-  h += `<p class="note">Drag the handles in the scene, or type numbers here. Positions are in metres.</p></section>`;
+  h += `<p class="note">Drag the handles in the scene, or type numbers here. Positions are in metres.</p>`;
+  if (!noSize) h += `<button class="btn sm" data-a="drop">${ic('drop')}Drop onto what’s below</button>`;
+  h += `</section>`;
   return h;
 }
 
@@ -184,18 +187,26 @@ export function renderProps() {
     body = `<section class="pp"><div class="btns2"><button class="btn" data-a="group">${ic('group')}Group them</button><button class="btn" data-a="dup">${ic('dup')}Duplicate</button><button class="btn" data-a="del">${ic('trash')}Delete</button></div></section>`;
   } else {
     const obj = E.rt.get(o.id);
-    head = `<div class="phead3">${ic(TYPE_ICONS[o.type] || 'cube')}<div class="pname3"><input data-name value="${esc(o.name)}" maxlength="40" aria-label="Name"><small>${TYPE_NAMES[o.type] || ''}${S.pose && o.type === 'character' ? ' · posing' : ''}</small></div></div>`;
+    head = `<div class="phead3">${ic(objIcon(o))}<div class="pname3"><input data-name value="${esc(o.name)}" maxlength="40" aria-label="Name"><small>${objKind(o)}${S.pose && o.type === 'character' ? ' · posing' : ''}</small></div></div>`;
     if (!(o.type === 'character' && S.pose) && obj) body += placeSection(o, obj);
     if (o.type === 'text') body += textSection(o);
     if (o.type === 'character') body += characterSections(o);
     if (isMeshType(o.type) && o.mat && !(o.type === 'model' && !plainModel(o))) body += lookSection(o);
     if (o.type === 'model') body += modelSection(o);
+    if (o.type === 'prop') body += propSection(o);
     if (isLight(o.type)) body += lightSection(o);
     if (o.type === 'camera') body += cameraSection(o);
     if (o.type === 'group') body += `<section class="pp"><h3>Group</h3><p class="note">${kids(o.id).length} things inside. Move, turn or resize the group to change them all together.</p><button class="btn sm" data-a="ungroup">${ic('ungroup')}Ungroup</button></section>`;
     body += moveSection(o);
   }
   box.innerHTML = head + body;
+}
+
+function propSection(o) {
+  const def = PROPS[o.prop.kind]; if (!def) return '';
+  const n = def.slots.length;
+  return `<section class="pp"><h3>Colour${n > 1 ? 's' : ''}</h3><div class="ccols" style="--n:${Math.max(n, 3)}">${def.slots.map(([k, lab]) => { const c = o.prop.cols[k]; return `<label class="ccol"><span class="csw" style="background:${c}"><input type="color" data-c="prop.cols.${k}" value="${c}" aria-label="${esc(lab)} colour"></span><small>${esc(lab)}</small></label>`; }).join('')}</div>
+   <h3 class="h3b">Finish</h3><div class="seg" role="radiogroup" aria-label="Finish">${PROP_FINISHES.map(([k, nm]) => `<button role="radio" data-pfin="${k}" aria-checked="${o.prop.finish === k}">${nm}</button>`).join('')}</div>${def.top ? `<p class="note">Tip: with the ${esc(def.name.toLowerCase())} selected, things you add from Food or Home land on top of it.</p>` : ''}</section>`;
 }
 
 function plainModel(o) { const a = S.assets.get(o.model.asset); return !!(a && (a.type === 'obj' || a.type === 'stl')); }
@@ -225,7 +236,7 @@ function onInput(e) {
   if (el.dataset.wr) { const w = S.doc.world, v = +el.value; w[el.dataset.wr] = v; out(el, el.dataset.wr === 'sun' ? Math.round(v * 100) + '%' : el.dataset.wr === 'haze' ? Math.round(v * 100) + '%' : v + '°'); applyWorld(); invalidate(); return; }
   if (el.dataset.wc) { S.doc.world[el.dataset.wc] = el.value; applyWorld(); invalidate(); return; }
   if (!o) return;
-  if (el.dataset.name !== undefined) { o.name = el.value.slice(0, 40) || TYPE_NAMES[o.type]; ops.objectChanged(o); renderList(); emit('renamed'); return; }
+  if (el.dataset.name !== undefined) { o.name = el.value.slice(0, 40) || objKind(o); ops.objectChanged(o); renderList(); emit('renamed'); return; }
   if (el.dataset.r) {
     const p = el.dataset.r, v = +el.value; setPath(o, p, v);
     const max = +el.max;
@@ -286,6 +297,7 @@ function onClick(e) {
   if (d.col) { setPath(o, d.p, d.col); liveObj(o); ops.commit(); renderProps(); return; }
   if (d.fin) { o.mat.finish = d.fin; o.mat.shine = finishDefault(d.fin); liveObj(o); ops.commit(); renderProps(); return; }
   if (d.cfin) { o.char.finish = d.cfin; liveObj(o); ops.commit(); renderProps(); return; }
+  if (d.pfin) { o.prop.finish = d.pfin; liveObj(o); ops.commit(); renderProps(); return; }
   if (d.pm) { S.pose = d.pm === 'pose'; S.joint = null; ops.attachGizmo(); renderProps(); emit('poseMode'); return; }
   if (d.pose) {
     const how = ops.applyPoseTo(o, poseData(d.pose));
@@ -298,6 +310,7 @@ function onClick(e) {
     case 'lock': S.lock = !S.lock; renderProps(); break;
     case 'straighten': { const obj = E.rt.get(o.id); if (obj && S.joint) { obj.userData.joints[S.joint].quaternion.identity(); ops.settle(o); invalidate(); } break; }
     case 'walk': walk(o); break;
+    case 'drop': ops.dropSelected(); syncNumbers(); break;
     case 'spin': turnRound(o, false); break;
     case 'circle': turnRound(o, true); break;
     case 'shape': emit('askShape'); break;

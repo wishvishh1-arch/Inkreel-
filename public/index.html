@@ -270,6 +270,7 @@ kbd{font:inherit;background:var(--panel2);border:1px solid var(--line);border-ra
 }
 @media (prefers-reduced-motion:reduce){.side,#toast,.bar i{transition:none}}
 </style>
+<link rel="stylesheet" href="studio3d.css">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -322,6 +323,29 @@ kbd{font:inherit;background:var(--panel2);border:1px solid var(--line);border-ra
 <symbol id="i-exit" viewBox="0 0 24 24"><path d="M14 4h4.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H14"/><path d="M10 8l-4 4 4 4M6 12h10"/></symbol>
 <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
 <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></symbol>
+<symbol id="i-rotate" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v4.5h-4.5"/></symbol>
+<symbol id="i-scale" viewBox="0 0 24 24"><rect x="3.5" y="10.5" width="10" height="10" rx="1.5"/><path d="M13 11l7-7M14.5 4H20v5.5"/></symbol>
+<symbol id="i-magnet" viewBox="0 0 24 24"><path d="M5 3.5h4.5V12a2.5 2.5 0 0 0 5 0V3.5H19V12a7 7 0 0 1-14 0z"/><path d="M5 8h4.5M14.5 8H19"/></symbol>
+<symbol id="i-focus" viewBox="0 0 24 24"><path d="M4 9V5.5A1.5 1.5 0 0 1 5.5 4H9M15 4h3.5A1.5 1.5 0 0 1 20 5.5V9M20 15v3.5a1.5 1.5 0 0 1-1.5 1.5H15M9 20H5.5A1.5 1.5 0 0 1 4 18.5V15"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 17.5h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2v1.5h5V16c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/></symbol>
+<symbol id="i-spot" viewBox="0 0 24 24"><path d="M9.5 3h5v4h-5z"/><path d="M9.5 7L5 20M14.5 7L19 20" stroke-dasharray="2 2.2"/><path d="M5 20h14"/></symbol>
+<symbol id="i-camera" viewBox="0 0 24 24"><rect x="2.5" y="9" width="13" height="10" rx="2"/><path d="M15.5 12.5l6-3v9l-6-3"/><circle cx="6" cy="5.5" r="2.3"/><circle cx="11.8" cy="5.5" r="2.3"/></symbol>
+<symbol id="i-text" viewBox="0 0 24 24"><path d="M5 7V4.5h14V7M12 4.5v15M9 19.5h6"/></symbol>
+<symbol id="i-person" viewBox="0 0 24 24"><circle cx="12" cy="4.8" r="2.3"/><path d="M12 8v6.5M12 14.5L9 21M12 14.5l3 6.5M6 10l6-1.6 6 1.6"/></symbol>
+<symbol id="i-sphere" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><ellipse cx="12" cy="12" rx="8.5" ry="3.2"/></symbol>
+<symbol id="i-cylinder" viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="7" ry="2.5"/><path d="M5 5.5v13c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5v-13"/></symbol>
+<symbol id="i-cone" viewBox="0 0 24 24"><path d="M12 3L5 18.5M12 3l7 15.5"/><ellipse cx="12" cy="18.5" rx="7" ry="2.5"/></symbol>
+<symbol id="i-pyramid" viewBox="0 0 24 24"><path d="M12 3L3.5 18l8.5 3 8.5-3z"/><path d="M12 3v18"/></symbol>
+<symbol id="i-torus" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="9.5" ry="5.5"/><ellipse cx="12" cy="11.4" rx="4" ry="1.8"/></symbol>
+<symbol id="i-capsule" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="5"/></symbol>
+<symbol id="i-plane" viewBox="0 0 24 24"><path d="M2.5 16l6.5-7h12.5l-6.5 7z"/></symbol>
+<symbol id="i-import" viewBox="0 0 24 24"><path d="M14 4.2L12 3 4 7.5v9L12 21l8-4.5V12"/><path d="M4 7.5l8 4.5v9M12 12l3-1.7"/><path d="M19 2.5v6M16.5 6l2.5 2.5L21.5 6"/></symbol>
+<symbol id="i-group" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2.5" stroke-dasharray="3 2.6"/><rect x="7" y="7" width="5.5" height="5.5" rx="1"/><rect x="11.5" y="11.5" width="5.5" height="5.5" rx="1"/></symbol>
+<symbol id="i-ungroup" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/><path d="M15 4h3.5A1.5 1.5 0 0 1 20 5.5V9M4 15v3.5A1.5 1.5 0 0 0 5.5 20H9" stroke-dasharray="2 2.2"/></symbol>
+<symbol id="i-walk" viewBox="0 0 24 24"><path d="M7.5 3.5c1.7 0 2.5 1.8 2.5 4s-.6 3.5-2.3 3.5S5 9.8 5 7.5s.8-4 2.5-4z"/><path d="M5.8 13.8h3.8"/><path d="M16.5 8.5c1.7 0 2.5 1.8 2.5 4s-.6 3.5-2.3 3.5-2.7-1.2-2.7-3.5.8-4 2.5-4z"/><path d="M14.8 18.8h3.8"/></symbol>
+<symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 6h9M18 6h2M4 12h3M12 12h8M4 18h11M20 18h0"/><circle cx="15.5" cy="6" r="2.2"/><circle cx="9.5" cy="12" r="2.2"/><circle cx="17.5" cy="18" r="2.2"/></symbol>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/></symbol>
+<symbol id="i-checks" viewBox="0 0 24 24"><rect x="3" y="3" width="8.5" height="8.5" rx="2"/><path d="M5.3 7.3l1.5 1.5L9.2 6"/><rect x="12.5" y="12.5" width="8.5" height="8.5" rx="2"/><path d="M14.8 16.8l1.5 1.5 2.4-2.8"/></symbol>
 <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></symbol>
 </defs></svg>
 
@@ -331,11 +355,11 @@ kbd{font:inherit;background:var(--panel2);border:1px solid var(--line);border-ra
  <div class="appmenu" id="appMenu" role="menu" aria-label="Inkreel menu" hidden>
   <div class="amhead">Draw, animate and play</div>
   <a role="menuitem" href="#animate" data-v="animate"><svg class="i"><use href="#i-film"/></svg><span><b>Animate</b><small>Draw and animate frame by frame</small></span></a>
-  <a role="menuitem" href="#studio3d" data-v="studio3d"><svg class="i"><use href="#i-cube"/></svg><span><b>3D studio</b><small>Characters and scenes, coming soon</small></span></a>
+  <a role="menuitem" href="#studio3d" data-v="studio3d"><svg class="i"><use href="#i-cube"/></svg><span><b>3D studio</b><small>Build, pose and animate 3D scenes</small></span></a>
   <a role="menuitem" href="#play" data-v="play"><svg class="i"><use href="#i-guess"/></svg><span><b>Play</b><small>Draw &amp; guess with friends or anyone</small></span></a>
   <hr>
   <button role="menuitem" id="amShare"><svg class="i"><use href="#i-share"/></svg><span><b>Share Inkreel</b><small>Send the link to a friend</small></span></button>
-  <button role="menuitem" id="amKeys"><svg class="i"><use href="#i-help"/></svg><span><b>Keyboard shortcuts</b><small>Draw faster in the studio</small></span></button>
+  <button role="menuitem" id="amKeys"><svg class="i"><use href="#i-help"/></svg><span><b>Keyboard shortcuts</b><small>Work faster in the studios</small></span></button>
   <p class="amfoot">Your animations are saved on this device.</p>
  </div>
  </div>
@@ -352,6 +376,19 @@ kbd{font:inherit;background:var(--panel2);border:1px solid var(--line);border-ra
   <button class="btn pri" id="expBtn"><svg class="i"><use href="#i-dl"/></svg><span class="lbl">Export</span></button>
   <button class="ib" id="helpBtn" aria-label="Keyboard shortcuts" title="Keyboard shortcuts"><svg class="i"><use href="#i-help"/></svg></button>
   <input type="file" id="file" accept=".json,application/json" hidden>
+ </div>
+ <div class="acts-top" id="topActs3d" hidden>
+  <input id="p3name" aria-label="Scene name" maxlength="60" value="My scene">
+  <button class="pagechip" id="page3" title="Picture shape"><svg class="i"><use href="#i-frame"/></svg><span id="page3lbl">16:9</span></button>
+  <span class="saved" id="saved3"></span>
+  <button class="ib" id="undo3" aria-label="Undo" title="Undo (Ctrl+Z)" disabled><svg class="i"><use href="#i-undo"/></svg></button>
+  <button class="ib" id="redo3" aria-label="Redo" title="Redo (Ctrl+Shift+Z)" disabled><svg class="i"><use href="#i-redo"/></svg></button>
+  <button class="btn" id="new3"><svg class="i"><use href="#i-new"/></svg><span class="lbl">New</span></button>
+  <button class="btn" id="open3"><svg class="i"><use href="#i-open"/></svg><span class="lbl">Open</span></button>
+  <button class="btn pri" id="exp3"><svg class="i"><use href="#i-dl"/></svg><span class="lbl">Export</span></button>
+  <button class="ib" id="help3" aria-label="Shortcuts and help" title="Shortcuts and help"><svg class="i"><use href="#i-help"/></svg></button>
+  <input type="file" id="file3" accept=".json,application/json" hidden>
+  <input type="file" id="model3" accept=".glb,.gltf,.obj,.stl,model/gltf-binary,model/gltf+json,model/obj,model/stl,application/octet-stream" hidden>
  </div>
 </header>
 
@@ -424,14 +461,75 @@ kbd{font:inherit;background:var(--panel2);border:1px solid var(--line);border-ra
  </footer>
 </main>
 
-<main class="view soon" id="v-studio3d" hidden>
- <div class="card">
-  <svg class="art" viewBox="0 0 84 84" aria-hidden="true"><path d="M42 8l30 17v34L42 76 12 59V25z" fill="#3d6fe0"/><path d="M42 8l30 17-30 17-30-17z" fill="#7d9ff0"/><path d="M42 42v34L12 59V25z" fill="#2a54b8"/><circle cx="58" cy="56" r="11" fill="#e8443a"/></svg>
-  <h1>3D studio</h1>
-  <p>Build characters and sets in 3D, then pose them on a timeline and play the scene.</p>
-  <ul><li>Characters with a head, body, arms and legs you can pose</li><li>Sets with ground, sky, props and lights</li><li>Keyframed movement and a camera you can animate</li></ul>
-  <span class="tag">Coming in a later stage</span>
- </div>
+<main class="view studio s3d" id="v-studio3d" hidden>
+ <nav class="tools" aria-label="3D tools">
+  <button class="tool addb" id="r3add" aria-label="Add something" title="Add shapes, text, characters, lights and models"><svg class="i"><use href="#i-plus"/></svg></button>
+  <hr>
+  <button class="tool" id="r3move" aria-pressed="true" aria-label="Move (W)" title="Move (W)"><svg class="i"><use href="#i-move"/></svg></button>
+  <button class="tool" id="r3turn" aria-pressed="false" aria-label="Turn (E)" title="Turn (E)"><svg class="i"><use href="#i-rotate"/></svg></button>
+  <button class="tool" id="r3size" aria-pressed="false" aria-label="Resize (R)" title="Resize (R)"><svg class="i"><use href="#i-scale"/></svg></button>
+  <hr>
+  <button class="tool" id="r3snap" aria-pressed="false" aria-label="Snap to steps (S)" title="Snap to steps (S)"><svg class="i"><use href="#i-magnet"/></svg></button>
+  <button class="tool" id="r3focus" aria-label="Zoom to the selected thing (F)" title="Zoom to the selected thing (F)"><svg class="i"><use href="#i-focus"/></svg></button>
+  <hr>
+  <button class="tool panelbtn" id="r3panel" aria-label="Scene and settings" title="Scene and settings"><svg class="i"><use href="#i-sliders"/></svg></button>
+ </nav>
+ <section class="stagewrap vp3" id="v3stage" aria-label="3D view">
+  <canvas id="cv3" tabindex="0" aria-label="3D scene. Drag to look around."></canvas>
+  <div class="vtop">
+   <div class="seg vseg glass" id="v3seg" role="radiogroup" aria-label="View"><button role="radio" data-cv="0" aria-checked="true">3D view</button><button role="radio" data-cv="1" aria-checked="false" title="Look through the camera (C)">Camera</button></div>
+   <span class="sp"></span>
+   <div class="vviews glass" id="v3views" role="group" aria-label="Look from"><button data-view="front" title="Look from the front">Front</button><button data-view="side" title="Look from the side">Side</button><button data-view="top" title="Look from above">Top</button><button data-view="home" aria-label="Back to the starting view" title="Back to the starting view"><svg class="i"><use href="#i-home"/></svg></button></div>
+  </div>
+  <div class="posebar" id="v3pose" hidden><span id="v3posetxt"></span><button class="btn sm" id="v3poseDone">Done</button></div>
+  <p class="vsample glass" id="v3sample" hidden>Sample scene: press play, or <button id="v3sampleNew">start a new one</button>.</p>
+  <p class="vhint glass" id="v3hint" hidden></p>
+  <button class="selchip glass" id="v3chip" hidden></button>
+  <div class="vload" id="v3load" hidden></div>
+ </section>
+ <aside class="side side3" id="side3" aria-label="Scene and settings">
+  <div class="sidehead"><b>Scene</b><button class="ib" id="side3close" aria-label="Close panel"><svg class="i"><use href="#i-x"/></svg></button></div>
+  <section>
+   <h3>Scene</h3>
+   <ul class="ol3" id="ol3"></ul>
+   <div class="ltools">
+    <button class="ib" id="olMulti3" aria-pressed="false" aria-label="Select several" title="Select several (or Shift + click)"><svg class="i"><use href="#i-checks"/></svg></button>
+    <span class="sp"></span>
+    <button class="ib" id="olGroup3" aria-label="Group" title="Group (Ctrl+G)" disabled><svg class="i"><use href="#i-group"/></svg></button>
+    <button class="ib" id="olUngroup3" aria-label="Ungroup" title="Ungroup (Ctrl+Shift+G)" hidden><svg class="i"><use href="#i-ungroup"/></svg></button>
+    <button class="ib" id="olDup3" aria-label="Duplicate" title="Duplicate (Ctrl+D)" disabled><svg class="i"><use href="#i-dup"/></svg></button>
+    <button class="ib" id="olDel3" aria-label="Delete" title="Delete (Del)" disabled><svg class="i"><use href="#i-trash"/></svg></button>
+   </div>
+  </section>
+  <div class="props3" id="props3"></div>
+ </aside>
+ <footer class="tl tl3" aria-label="Timeline">
+  <div class="ctrl">
+   <button class="ib" id="t3start" aria-label="Go to the start" title="Go to the start (Home)"><svg class="i"><use href="#i-first"/></svg></button>
+   <button class="ib" id="t3prev" aria-label="Previous key" title="Previous key ([)"><svg class="i"><use href="#i-prev"/></svg></button>
+   <button class="ib playb" id="t3play" aria-label="Play" title="Play (Space)"><svg class="i"><use href="#i-play"/></svg></button>
+   <button class="ib" id="t3next" aria-label="Next key" title="Next key (])"><svg class="i"><use href="#i-next"/></svg></button>
+   <span class="t3time" id="t3time">0.00 s</span>
+   <span class="sep"></span>
+   <button class="btn keyb" id="t3key" title="Save where the selected thing is, at the playhead (K)"><i class="kdi"></i>Key</button>
+   <button class="ib" id="t3unkey" aria-label="Remove key" title="Remove the key at the playhead" disabled><svg class="i"><use href="#i-trash"/></svg></button>
+   <span class="sep"></span>
+   <button class="ib" id="t3loop" aria-pressed="true" aria-label="Loop playback" title="Loop playback"><svg class="i"><use href="#i-loop"/></svg></button>
+   <label><span class="wide">Length</span> <select class="sel" id="t3len" aria-label="Scene length"></select></label>
+   <label><select class="sel" id="t3fps" aria-label="Frames per second"></select> fps</label>
+   <label title="How things move between keys"><span class="wide">Motion</span> <select class="sel" id="t3motion" aria-label="Motion between keys"><option value="smooth">Smooth</option><option value="linear">Steady</option></select></label>
+  </div>
+  <div class="track3">
+   <div class="tlabs" aria-hidden="true"><span></span><span id="tlabSel3">Selected</span><span>All keys</span></div>
+   <div class="tarea" id="tarea3" tabindex="0" role="slider" aria-label="Playhead" aria-valuemin="0" aria-valuemax="5" aria-valuenow="0">
+    <div class="ruler" id="ruler3"></div>
+    <div class="lane" id="laneSel3"></div>
+    <div class="lane all" id="laneAll3"></div>
+    <div class="phead" id="phead3"></div>
+    <p class="tempty" id="tempty3" hidden>Nothing moves yet. Pick something, then press Key to save where it is. Move the playhead, move it again, and Inkreel fills in the motion.</p>
+   </div>
+  </div>
+ </footer>
 </main>
 <main class="view play" id="v-play" hidden>
  <section class="pscreen phome" id="pOffline" hidden>
@@ -955,7 +1053,7 @@ AM.addEventListener('keydown',e=>{const it=amItems(),i=it.indexOf(document.activ
  e.stopPropagation()});
 AM.addEventListener('click',e=>{const t=e.target.closest('[role=menuitem]');if(!t)return;closeMenu();
  if(t.id==='amShare')shareApp();
- else if(t.id==='amKeys'){if(view!=='animate')location.hash='animate';help()}});
+ else if(t.id==='amKeys'){if(view==='studio3d'&&window.s3dHelp)window.s3dHelp();else{if(view!=='animate')location.hash='animate';help()}}});
 async function shareApp(){
  const url=inClaude?SITE_URL:location.origin+'/';
  if(navigator.share){try{await navigator.share({title:'Inkreel',text:'Draw, animate and play draw & guess with me on Inkreel',url});return}catch(err){if(err&&err.name==='AbortError')return}}
@@ -997,8 +1095,13 @@ document.addEventListener('keydown',e=>{
  else if(k===']'){setSize(S.size+(S.size>=12?4:1));if(ring.style.display==='block')ring.style.display='none'}
  else if(k==='n')addFrame();else if(k==='d')dupFrame();else if(k==='k')toggleOnion();else if(k==='escape')closeSide()});
 const VIEWS=['animate','studio3d','play'];
+// the 3D studio loads the first time its tab opens; it gets the same dialogs, saving and video tools as Animate
+const KIT={modal,closeModal,toast,icon,esc,saveFile,pickCodec,muxLib,FORMATS,QUALS,dimsFor,fmtOf,evenR,qName,idbGet,idbSet,dlP,inClaude,modalOpen:()=>!M.hidden,menuOpen:()=>!AM.hidden};
+let s3d=null;
+function show3d(on){if(!on&&!s3d)return;(s3d||(s3d=import('./s3d/main.js').catch(e=>{s3d=null;throw e}))).then(m=>m.show(on,KIT)).catch(()=>{if(on){const l=$('#v3load');l.hidden=false;l.innerHTML='<div class="card fail3"><h2>3D studio</h2><p>Couldn’t load the 3D studio. Check your connection, then reload the page.</p></div>'}})}
 function route(){const h=location.hash.slice(1);view=VIEWS.includes(h)?h:'animate';$$('.view').forEach(v=>v.hidden=v.id!=='v-'+view);
- $$('.tabs a').forEach(a=>{if(a.dataset.v===view)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});$('#topActs').hidden=view!=='animate';if(view!=='animate'&&P)stopIf();else req()}
+ $$('.tabs a').forEach(a=>{if(a.dataset.v===view)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});$('#topActs').hidden=view!=='animate';$('#topActs3d').hidden=view!=='studio3d';if(view!=='animate'&&P)stopIf();else req();
+ show3d(view==='studio3d')}
 window.addEventListener('hashchange',route);
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&P){clearTimeout(saveT);doSave()}});
 

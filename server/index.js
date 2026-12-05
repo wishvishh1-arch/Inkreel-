@@ -1,6 +1,8 @@
 // Inkreel web server: serves the app from /public and runs live draw-and-guess rooms over WebSockets.
 import http from 'node:http';
-import { readFile } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
+import { gzip } from 'node:zlib';
+import { promisify } from 'node:util';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomBytes } from 'node:crypto';
@@ -35,7 +37,7 @@ const SECURITY_HEADERS = {
     "font-src 'self' https://fonts.gstatic.com",
     "img-src 'self' data: blob:",
     "media-src 'self' data: blob:",
-    "connect-src 'self' ws: wss: https://cdn.jsdelivr.net https://unpkg.com",
+    "connect-src 'self' ws: wss: data: blob: https://cdn.jsdelivr.net https://unpkg.com",
     "frame-ancestors 'self'",
   ].join('; '),
 };
@@ -64,6 +66,22 @@ function quickRoom(ip) {
 }
 
 // ---------- HTTP ----------
+// Files are read once and kept, with a gzipped copy for text, until they change on disk.
+const gz = promisify(gzip);
+const ZIP = new Set(['.html', '.js', '.css', '.json', '.svg', '.txt', '.webmanifest']);
+const fileCache = new Map();
+async function loadFile(file, ext) {
+  const st = await stat(file);
+  if (!st.isFile()) throw new Error('not a file');
+  const hit = fileCache.get(file);
+  if (hit && hit.mtime === st.mtimeMs && hit.size === st.size) return hit;
+  const body = await readFile(file);
+  const entry = { mtime: st.mtimeMs, size: st.size, body, etag: `"${st.size.toString(36)}-${Math.floor(st.mtimeMs).toString(36)}"`,
+    zipped: ZIP.has(ext) && body.length > 1024 ? await gz(body, { level: 9 }) : null };
+  fileCache.set(file, entry);
+  return entry;
+}
+
 function stats() {
   let playing = 0;
   for (const r of rooms.values()) if (r.isPublic) playing += r.size;
@@ -85,12 +103,17 @@ const server = http.createServer(async (req, res) => {
     const file = path.resolve(PUBLIC, '.' + rel);
     if (!file.startsWith(PUBLIC + path.sep)) { res.writeHead(404); res.end('Not found'); return; }
     const ext = path.extname(file).toLowerCase();
-    const body = await readFile(file);
-    res.writeHead(200, {
+    const f = await loadFile(file, ext);
+    const head = {
       'content-type': MIME[ext] || 'application/octet-stream',
       'cache-control': ext === '.html' ? 'no-cache' : 'public, max-age=300',
+      etag: f.etag, vary: 'accept-encoding',
       ...SECURITY_HEADERS,
-    });
+    };
+    if (req.headers['if-none-match'] === f.etag) { res.writeHead(304, head); res.end(); return; }
+    const zip = f.zipped && /\bgzip\b/.test(String(req.headers['accept-encoding'] || ''));
+    const body = zip ? f.zipped : f.body;
+    res.writeHead(200, { ...head, 'content-length': body.length, ...(zip ? { 'content-encoding': 'gzip' } : {}) });
     res.end(req.method === 'HEAD' ? undefined : body);
   } catch {
     if (!res.headersSent) res.writeHead(404, { 'content-type': 'text/plain' });

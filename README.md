@@ -4,7 +4,7 @@ Draw, animate and play, all in the browser.
 
 - **Animate**: a frame-by-frame 2D studio with layers, onion skin, fill, undo and playback. Pages come in six shapes (16:9, 9:16, 1:1, 4:5, 4:3, 21:9) at 720p, 1080p, 2K or 4K. Export MP4 video and pictures from 480p to 4K, GIFs up to 1080p, sprite sheets and project files. Work saves on the device.
 - **Play**: draw & guess. One player draws a secret word and everyone else races to guess it in the chat. Play with anyone through quick match, or make a private room and send friends the link.
-- **3D**: coming next.
+- **3D studio**: build a scene from shapes (cube, ball, cylinder, cone, pyramid, donut, capsule, flat square), 3D text, a poseable character, lamps and spotlights, or import your own GLB, glTF, OBJ and STL models. Move, turn and resize things with handles or by typing numbers, group them, and pick colours and finishes (matte, plastic, shiny, metal, glass, glow, cartoon). Set the sky (day, sunset, night, studio or a plain colour), sun, ground, shadows and haze. Animate anything, the camera included, with keys on a timeline, and give the character ready-made poses or a walk. Export MP4 video and PNG pictures from 480p to 4K, GLB models with their movement, and project files. Work saves on the device.
 
 ## Run it on your computer
 
@@ -31,9 +31,10 @@ On the free plan the server goes to sleep after 15 minutes with nobody on it. Th
 
 | Path | What it does |
 | --- | --- |
-| `public/index.html` | The whole app page: the animation studio and the Play screens |
+| `public/index.html` | The app page: the animation studio, the Play screens and the 3D studio's layout |
+| `public/s3d/`, `public/studio3d.css` | The 3D studio, built on [three.js](https://threejs.org). It loads the first time the 3D tab opens |
 | `public/play.js`, `public/play.css` | The draw & guess client |
-| `public/vendor/` | MP4 and GIF encoders ([mp4-muxer](https://github.com/Vanilagy/mp4-muxer) and [gifenc](https://github.com/mattdesl/gifenc), both MIT), served from the site so export works without other servers |
+| `public/vendor/` | Libraries served from the site, so nothing depends on other servers: MP4 and GIF encoders ([mp4-muxer](https://github.com/Vanilagy/mp4-muxer) and [gifenc](https://github.com/mattdesl/gifenc), both MIT), three.js 0.187 with the add-ons the 3D studio uses (`three3d.js`, MIT), and the [Rubik](https://github.com/googlefonts/rubik) Bold font for 3D text (`rubik-bold.typeface.json`, SIL Open Font License 1.1). Their licences are in the same folder |
 | `server/index.js` | Web server and WebSocket rooms (`/ws`), plus `/api/stats` and `/healthz` |
 | `server/game.js` | Game rules: turns, hints, scoring, kicking, settings |
 | `server/words.js` | The built-in word list |
